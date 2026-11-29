@@ -6,12 +6,12 @@ FormTray's tests run the app and check what a user or a calling program would no
 
 ```sh
 ./formtray test                      # every layer
-./formtray test unit                 # one layer: unit or native
+./formtray test unit                 # one layer: unit, native or notices
 ./formtray test unit tests/unit/ui   # the rest of the line goes to the runner
 ./formtray test native -- --ignored  # here the runner is cargo test
 ```
 
-On Windows use `formtray.bat test`. Run `./formtray_oc_install` first: the unit layer needs `frontend/node_modules` and the native layer needs Rust. An unknown layer name exits 2 with a sentence. The tests need no window, no network and no installed Form app.
+On Windows use `formtray.bat test`. Run `./formtray_oc_install` first: the unit layer needs `frontend/node_modules`, the native layer needs Rust and the notices layer needs Python 3.11 or newer. An unknown layer name exits 2 with a sentence. The tests need no window, no network and no installed Form app.
 
 ## The layers
 
@@ -19,6 +19,7 @@ On Windows use `formtray.bat test`. Run `./formtray_oc_install` first: the unit 
 | --- | --- | --- | --- |
 | unit | vitest, happy-dom | `frontend/tests/unit/` | exported interface functions and the views they build, no browser and no shell |
 | native | cargo test | `core/tests/`, `cli/tests/` | the `formtray-core` engine through its public API and the built `formtray-cli` program, with temporary folders for settings and apps |
+| notices | Python unittest | `setup/tests/` | `setup/notices.py`, which writes and checks `THIRD-PARTY-NOTICES.txt`, on lock files made in temporary folders; then `python3 setup/notices.py --check` on the repository's own lock files |
 
 The unit layer is `npx vitest run` in `frontend`; the native layer is `cargo test --locked -p formtray-core -p formtray-cli`. The desktop shell in `src-tauri` has no tests of its own: what it does is tested through the engine it calls and the interface it shows.
 
@@ -57,4 +58,4 @@ A change in behaviour updates its tests in the same pull request. Tests are adde
 
 ## CI
 
-Every pull request runs one job, `test`, on Linux. It installs Rust and the interface from their lock files (`npm ci` in `frontend`), then runs the two layers one step each, `./formtray test unit` and `./formtray test native`, so the step that fails names the layer. The tests do not run on macOS or Windows in CI, so the macOS-only and Windows-only native tests run only on a developer's machine.
+Every pull request runs one job, `test`, on Linux. It installs Rust and the interface from their lock files (`npm ci` in `frontend`), then runs the three layers one step each, `./formtray test unit`, `./formtray test native` and `./formtray test notices`, so the step that fails names the layer. The tests do not run on macOS or Windows in CI, so the macOS-only and Windows-only native tests run only on a developer's machine.

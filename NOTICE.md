@@ -33,6 +33,8 @@ FormTray's own code and art are nodemode-ai's. The app icon artwork (the icons i
 
 Every new dependency, binary, font or data file gets a row here before it is used.
 
+`THIRD-PARTY-NOTICES.txt` at the top of the repository holds the full licence text of every crate compiled into the app and the command line program and of the code Vite writes into the built window. The app carries it beside `LICENSE` and shows it in Settings > About. `python3 setup/notices.py` regenerates it after a lock file changes, and `python3 setup/notices.py --check` (run in CI) fails when it misses a package that ships or names one that no longer does. This page stays the list of what each dependency is for.
+
 ## Desktop shell: crates under other licences
 
 Tauri links these crates unedited (no `[patch]` and no vendored copy):

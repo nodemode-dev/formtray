@@ -4,8 +4,8 @@ root="$(pwd)"
 which="${1:-all}"
 [ $# -gt 0 ] && shift
 case "$which" in
-  all|unit|native) ;;
-  *) echo "unknown test layer: $which (use unit, native or nothing for all)"; exit 2 ;;
+  all|unit|native|notices) ;;
+  *) echo "unknown test layer: $which (use unit, native, notices or nothing for all)"; exit 2 ;;
 esac
 fail=0
 run() { echo "$1"; shift; "$@" || fail=1; }
@@ -19,5 +19,11 @@ if wants native; then
   command -v cargo >/dev/null || { echo "Rust is required: https://rustup.rs. Then run ./formtray_oc_install"; exit 1; }
   cd "$root"
   run "engine and command line (cargo test)" cargo test --locked -p formtray-core -p formtray-cli "$@"
+fi
+if wants notices; then
+  command -v python3 >/dev/null || { echo "Python 3.11 or newer is required for the notices check."; exit 1; }
+  cd "$root"
+  run "third-party notices (unittest, then the check)" env PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s setup/tests "$@"
+  run "third-party notices cover what ships" python3 setup/notices.py --check
 fi
 exit "$fail"
