@@ -18,6 +18,22 @@ pub use launch::LaunchError;
 pub use prefs::{Prefs, Tile, Usage, VIEWS};
 pub use registry::{AppEntry, Category, Registry};
 
+#[derive(Debug, Clone)]
+pub struct QuitPlan {
+    app: AppEntry,
+    pids: Vec<u32>,
+}
+
+impl QuitPlan {
+    pub fn app_id(&self) -> &str {
+        &self.app.id
+    }
+
+    pub fn run(self) -> Result<(), LaunchError> {
+        launch::quit(&self.app, &self.pids)
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct AppState {
     pub id: String,
@@ -243,9 +259,13 @@ impl Engine {
     }
 
     pub fn quit(&mut self, id: &str) -> Result<(), LaunchError> {
+        self.quit_plan(id)?.run()
+    }
+
+    pub fn quit_plan(&self, id: &str) -> Result<QuitPlan, LaunchError> {
         let app = self.entry(id)?;
         let pids = self.running.get(&app.id).map(|r| r.pids.clone()).unwrap_or_default();
-        launch::quit(&app, &pids)
+        Ok(QuitPlan { app, pids })
     }
 
     pub fn set_prefs(&mut self, prefs: Prefs) -> std::io::Result<()> {
