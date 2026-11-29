@@ -201,6 +201,29 @@ export function consentCard(layer: HTMLElement, ext: ExtensionRecord): Promise<b
   });
 }
 
+export function confirmCard(layer: HTMLElement, title: string, text: string, yes: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const { scrim: s, card } = scrim(layer, title);
+    const row = el("div", "ext-card-actions");
+    const later = el("button", "btn ext-btn", "Not Now");
+    later.type = "button";
+    const ok = el("button", "btn ext-btn is-primary", yes);
+    ok.type = "button";
+    let untrap: () => void = () => undefined;
+    const done = (answer: boolean) => {
+      untrap();
+      s.remove();
+      resolve(answer);
+    };
+    later.addEventListener("click", () => done(false));
+    ok.addEventListener("click", () => done(true));
+    row.append(later, ok);
+    card.append(el("h2", "ext-card-title", title), el("p", "ext-card-text", text), row);
+    untrap = trap(s, () => done(false));
+    later.focus();
+  });
+}
+
 export async function dialogCard(layer: HTMLElement, ext: ExtensionRecord, title: string, mount: (box: HTMLElement) => Promise<Frame | null>): Promise<Frame | null> {
   const { scrim: s, card } = scrim(layer, `${ext.name}: ${title}`);
   card.classList.add("ext-card-panel");

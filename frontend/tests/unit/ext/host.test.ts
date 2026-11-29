@@ -448,9 +448,54 @@ describe('app.commands and app.run', () => {
     expect(r.saved).toEqual([]);
   });
 
-  it('app.quit quits a running app', async () => {
-    const { r, run } = await ready();
-    await run('app.quit', { app: 'formvis' });
+  async function askToQuit(r: Rig, w: Wire, app: string) {
+    const n = ++seq;
+    window.dispatchEvent(new MessageEvent('message', { data: { formext: 1, jsonrpc: '2.0', id: n, method: 'app.run', params: { command: 'app.quit', args: { app } } }, source: w.frame.contentWindow as unknown as MessageEventSource }));
+    await flush();
+    const card = r.layer.querySelector<HTMLElement>('.ext-scrim');
+    const answer = async (label: string) => {
+      [...(card?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((b) => b.textContent === label)?.click();
+      await flush();
+      return w.sent.find((m) => m.id === n && m.method === undefined);
+    };
+    return { card, answer, reply: () => w.sent.find((m) => m.id === n && m.method === undefined) };
+  }
+
+  it('app.quit asks the person, naming the extension and the app, before it quits anything', async () => {
+    const { r, w } = await ready();
+    const { card, reply } = await askToQuit(r, w, 'formvis');
+    expect(card?.textContent).toContain('Quit FormVis?');
+    expect(card?.textContent).toContain('Hello asks to quit FormVis');
+    expect(r.quits).toEqual([]);
+    expect(reply()).toBeUndefined();
+  });
+
+  it('app.quit quits a running app once the person chooses Quit', async () => {
+    const { r, w } = await ready();
+    const { answer } = await askToQuit(r, w, 'formvis');
+    const rep = await answer('Quit');
+    expect(rep?.result).toBeNull();
+    expect(r.quits).toEqual(['formvis']);
+  });
+
+  it('app.quit quits nothing and fails with -32002 when the person chooses Not Now', async () => {
+    const { r, w } = await ready();
+    const { answer } = await askToQuit(r, w, 'formvis');
+    const rep = await answer('Not Now');
+    expect(rep?.error?.code).toBe(-32002);
+    expect(r.quits).toEqual([]);
+  });
+
+  it('a second app.quit from the same extension fails with -32004 while the first is still being asked, and works once it is answered', async () => {
+    const { r, w } = await ready();
+    const first = await askToQuit(r, w, 'formvis');
+    const second = await askToQuit(r, w, 'formvis');
+    expect(r.layer.querySelectorAll('.ext-scrim').length).toBe(1);
+    expect(second.reply()?.error?.code).toBe(-32004);
+    await first.answer('Not Now');
+    const third = await askToQuit(r, w, 'formvis');
+    expect(third.card?.textContent).toContain('Quit FormVis?');
+    await third.answer('Quit');
     expect(r.quits).toEqual(['formvis']);
   });
 

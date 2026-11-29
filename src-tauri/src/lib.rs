@@ -538,8 +538,9 @@ fn open_app(app: AppHandle, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn quit_app(app: AppHandle, id: String) -> Result<(), String> {
-    let result = with_engine(&app, |e| e.quit(&id)).map_err(|e| e.to_string());
+async fn quit_app(app: AppHandle, id: String) -> Result<(), String> {
+    let plan = with_engine(&app, |e| e.quit_plan(&id)).map_err(|e| e.to_string())?;
+    let result = tauri::async_runtime::spawn_blocking(move || plan.run()).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string());
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(700));

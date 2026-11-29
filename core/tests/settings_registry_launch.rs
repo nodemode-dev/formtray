@@ -364,6 +364,28 @@ fn quitting_an_app_that_is_not_running_says_so() {
 }
 
 #[test]
+fn a_quit_plan_is_refused_for_an_unknown_name_before_anything_runs() {
+    let c = Config::new("planunknown");
+    c.portal("", &[]);
+    let engine = Engine::new();
+    assert_eq!(engine.quit_plan("notepad").unwrap_err().to_string(), "notepad is not installed on this computer");
+}
+
+#[test]
+fn a_quit_plan_leaves_the_engine_free_and_then_quits_like_quit_does() {
+    let c = Config::new("plannot");
+    c.portal("", &["formwav"]);
+    let mut engine = Engine::new();
+    if engine.snapshot().apps.iter().any(|a| a.id == "formwav" && a.running) {
+        return;
+    }
+    let plan = engine.quit_plan("formwav").unwrap();
+    assert_eq!(plan.app_id(), "formwav");
+    assert!(engine.snapshot().apps.iter().any(|a| a.id == "formwav"));
+    assert_eq!(plan.run().unwrap_err().to_string(), "FormWav is not running");
+}
+
+#[test]
 fn the_view_last_used_is_remembered_and_an_unknown_view_is_ignored() {
     let c = Config::new("views");
     c.portal("", &[]);

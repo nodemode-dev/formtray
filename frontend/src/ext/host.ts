@@ -1,6 +1,6 @@
 import { call, native, on, type Prefs, type Snapshot, type Tile, type View, VIEWS } from "../bridge";
 import { ERR, ExtensionHost, HostError, type ExtensionRecord, type Frame, type Theme } from "./host-bridge";
-import { buildSheet, consentCard, dialogCard, type Sheet } from "./sheet";
+import { buildSheet, confirmCard, consentCard, dialogCard, type Sheet } from "./sheet";
 
 export type ExtState = "ready" | "needs-permission" | "refused";
 
@@ -163,6 +163,7 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
   hiddenBox.setAttribute("aria-hidden", "true");
   let lastBoard = "";
   let lastRunning = "";
+  const askingToQuit = new Set<string>();
 
   const get = (id: string) => listing.extensions.find((e) => e.id === id);
 
@@ -188,7 +189,7 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
       return { applied: ops.length, results };
     },
     commands: () => CATALOGUE.map((c) => ({ ...c })),
-    run: async (_ext, command, args) => {
+    run: async (ext, command, args) => {
       const a = (args ?? {}) as Record<string, unknown>;
       if (BOARD.includes(command)) {
         const draft = structuredClone(deps.snap().prefs) as Prefs;
@@ -196,7 +197,7 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
         await deps.savePrefs(draft);
         return result;
       }
-      return act(command, a);
+      return act(ext, command, a);
     },
     openFiles: async (_ext, accept, multiple) => {
       deps.show();
@@ -299,7 +300,7 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
     throw refuse(`formtray has no command ${command}`);
   }
 
-  async function act(command: string, args: Record<string, unknown>): Promise<unknown> {
+  async function act(ext: ExtensionRecord, command: string, args: Record<string, unknown>): Promise<unknown> {
     switch (command) {
       case "app.open": {
         const a = app(args);
@@ -310,6 +311,11 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
       case "app.quit": {
         const a = app(args);
         if (!a.running) throw refuse(`${a.name} is not running`);
+        if (askingToQuit.has(ext.id)) throw refuse(`${ext.name} is already asking to quit an app`);
+        askingToQuit.add(ext.id);
+        deps.show();
+        const ok = await confirmCard(layer, `Quit ${a.name}?`, `${ext.name} asks to quit ${a.name}. Work in ${a.name} that is not saved may be lost.`, "Quit").finally(() => askingToQuit.delete(ext.id));
+        if (!ok) throw new HostError(ERR.CANCELLED, `${a.name} was not quit`);
         await deps.quit(a.id);
         return null;
       }
