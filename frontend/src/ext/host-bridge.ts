@@ -1,4 +1,4 @@
-export type Permission = 'document' | 'files-read' | 'files-write' | 'network' | 'models' | 'native-code';
+export type Permission = 'document' | 'apps' | 'files-read' | 'files-write' | 'network' | 'models' | 'native-code';
 export type Source = 'catalogue' | 'sideload' | 'development';
 
 export interface PanelDef {
@@ -46,6 +46,7 @@ export interface HostHandlers {
   applyDocument?: (ext: ExtensionRecord, label: string, ops: { command: string; args?: unknown }[]) => Promise<{ applied: number; results: unknown[] }>;
   commands?: (ext: ExtensionRecord) => unknown[] | Promise<unknown[]>;
   run?: (ext: ExtensionRecord, command: string, args: unknown) => unknown | Promise<unknown>;
+  runNeeds?: (command: string) => Permission;
   openFiles?: (ext: ExtensionRecord, accept: string[], multiple: boolean) => Promise<{ name: string; type: string; size: number; data: string }[]>;
   saveFile?: (ext: ExtensionRecord, name: string, type: string, data: string) => Promise<{ saved: boolean; name: string }>;
   fetch?: (ext: ExtensionRecord, req: { url: string; method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ status: number; headers: Record<string, string>; body: string }>;
@@ -61,7 +62,7 @@ export class HostError extends Error {
 
 export const ERR = { NOT_FOUND: -32601, INVALID: -32602, PERMISSION: -32001, CANCELLED: -32002, UNAVAILABLE: -32003, REFUSED: -32004 } as const;
 
-const NEEDS: Record<string, Permission | null> = {
+const NEEDS: Record<string, Permission | Permission[] | null> = {
   'host.hello': null,
   'ui.notify': null,
   'ui.resize': null,
@@ -71,7 +72,7 @@ const NEEDS: Record<string, Permission | null> = {
   'ext.done': null,
   'document.read': 'document',
   'document.apply': 'document',
-  'app.commands': 'document',
+  'app.commands': ['document', 'apps'],
   'app.run': 'document',
   'files.open': 'files-read',
   'files.save': 'files-write',
@@ -308,9 +309,10 @@ export class ExtensionHost {
   private async dispatch(frame: Frame, method: string, params: any, opts: MountOptions) {
     const ext = frame.ext;
     if (!(method in NEEDS)) throw new HostError(ERR.NOT_FOUND, `${method} is not in API 1`);
-    const need = NEEDS[method];
-    if (need && (!ext.permissions.includes(need) || !this.isGranted(ext))) throw new HostError(ERR.PERMISSION, `${ext.name} does not have the ${need} permission`);
     const h = this.handlers;
+    const need = method === 'app.run' && h.runNeeds && typeof params.command === 'string' ? h.runNeeds(params.command) : NEEDS[method];
+    const anyOf = need === null ? [] : Array.isArray(need) ? need : [need];
+    if (anyOf.length && (!anyOf.some((p) => ext.permissions.includes(p)) || !this.isGranted(ext))) throw new HostError(ERR.PERMISSION, `${ext.name} does not have the ${anyOf.join(' or ')} permission`);
     const missing = () => new HostError(ERR.UNAVAILABLE, `${h.app} does not offer ${method}`);
     switch (method) {
       case 'host.hello':
@@ -365,6 +367,7 @@ export class ExtensionHost {
 
 export const PERMISSION_WORDS: Record<Permission, string> = {
   document: 'Read and change the open document',
+  apps: 'Open, quit and control other Form apps',
   'files-read': 'Open files you choose',
   'files-write': 'Save files where you choose',
   network: 'Reach the internet',

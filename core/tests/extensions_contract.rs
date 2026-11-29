@@ -194,6 +194,14 @@ fn the_document_permission_is_accepted_and_reported() {
 }
 
 #[test]
+fn the_apps_permission_is_accepted_and_reported_beside_document() {
+    let root = Root::new();
+    let ext = root.dev_one(with(manifest("hello", "1.0.0"), "permissions", json!(["apps", "document"])));
+    assert_eq!(ext.state, "ready", "{}", ext.reason);
+    assert_eq!(ext.permissions, vec!["apps".to_string(), "document".to_string()]);
+}
+
+#[test]
 fn a_permission_that_does_not_exist_is_refused() {
     let root = Root::new();
     let ext = root.dev_one(with(manifest("hello", "1.0.0"), "permissions", json!(["document", "everything"])));
