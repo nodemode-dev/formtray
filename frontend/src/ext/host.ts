@@ -163,6 +163,7 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
   hiddenBox.setAttribute("aria-hidden", "true");
   let lastBoard = "";
   let lastRunning = "";
+  const askingToQuit = new Set<string>();
 
   const get = (id: string) => listing.extensions.find((e) => e.id === id);
 
@@ -310,8 +311,10 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
       case "app.quit": {
         const a = app(args);
         if (!a.running) throw refuse(`${a.name} is not running`);
+        if (askingToQuit.has(ext.id)) throw refuse(`${ext.name} is already asking to quit an app`);
+        askingToQuit.add(ext.id);
         deps.show();
-        const ok = await confirmCard(layer, `Quit ${a.name}?`, `${ext.name} asks to quit ${a.name}. Work in ${a.name} that is not saved may be lost.`, "Quit");
+        const ok = await confirmCard(layer, `Quit ${a.name}?`, `${ext.name} asks to quit ${a.name}. Work in ${a.name} that is not saved may be lost.`, "Quit").finally(() => askingToQuit.delete(ext.id));
         if (!ok) throw new HostError(ERR.CANCELLED, `${a.name} was not quit`);
         await deps.quit(a.id);
         return null;

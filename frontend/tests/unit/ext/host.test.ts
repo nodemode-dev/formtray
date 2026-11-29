@@ -486,6 +486,19 @@ describe('app.commands and app.run', () => {
     expect(r.quits).toEqual([]);
   });
 
+  it('a second app.quit from the same extension fails with -32004 while the first is still being asked, and works once it is answered', async () => {
+    const { r, w } = await ready();
+    const first = await askToQuit(r, w, 'formvis');
+    const second = await askToQuit(r, w, 'formvis');
+    expect(r.layer.querySelectorAll('.ext-scrim').length).toBe(1);
+    expect(second.reply()?.error?.code).toBe(-32004);
+    await first.answer('Not Now');
+    const third = await askToQuit(r, w, 'formvis');
+    expect(third.card?.textContent).toContain('Quit FormVis?');
+    await third.answer('Quit');
+    expect(r.quits).toEqual(['formvis']);
+  });
+
   for (const view of ['switcher', 'stack', 'apps', 'windows', 'widgets'] as View[]) {
     it(`view.show shows ${view}`, async () => {
       const { r, run } = await ready();

@@ -63,7 +63,7 @@ Any other value fails with -32602. An example taken from the window (browser pre
 | `app.hide` | `{ app }` | hides an app from every view |
 | `app.unhide` | `{ app }` | shows it again |
 | `app.open` | `{ app }` | opens an app, or brings it forward |
-| `app.quit` | `{ app }` | asks the person first, then quits a running app; Not Now fails with -32002 |
+| `app.quit` | `{ app }` | asks the person first, then quits a running app; Not Now fails with -32002, and a second request while one is being asked fails with -32004 |
 | `view.show` | `{ view }` | shows `switcher`, `stack`, `apps`, `windows` or `widgets` |
 | `apps.rescan` | `{}` | Find Apps Again |
 | `updates.open` | `{}` | opens FormPortal for updates |
