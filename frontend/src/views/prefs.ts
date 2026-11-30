@@ -2,6 +2,7 @@ import { native, VIEWS, call, type AppState, type Prefs, type ShellInfo, type Sn
 import { DEMOS, openDemo } from "../demos";
 import { icons } from "../icons";
 import { appIcon, appName, el, iconButton, prettyChord } from "../ui";
+import { noticesPanel } from "./notices";
 import type { Ctx, ViewModule } from "./types";
 
 const ACTION_NAMES: Record<string, string> = {
@@ -248,7 +249,7 @@ export function prefsView(): ViewModule {
 
       keys = el("div", "pf-keys");
       about = el("p", "pf-hint");
-      const credit = el("p", "pf-hint", "Copyright 2026 NodeAgentc, Inc. Apache License 2.0; the LICENSE file is beside the app.");
+      const credit = el("p", "pf-hint", "Copyright 2026 NodeAgentc, Inc. Apache License 2.0; the LICENSE and THIRD-PARTY-NOTICES.txt files are beside the app.");
       credit.translate = false;
 
       const body = el("div", "pf-body");
@@ -258,7 +259,7 @@ export function prefsView(): ViewModule {
         section("Apps", list),
         section("Where to look", locations, rescan),
         section("Hotkeys", keys),
-        section("About", about, credit, updates),
+        section("About", about, credit, noticesPanel(), updates),
       );
       root.append(head, body);
       window.addEventListener("keydown", onCapture, true);

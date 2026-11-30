@@ -61,6 +61,8 @@ jobs:
         run: ./formtray test unit
       - name: native (registry, Linux platform layer, settings, family layers, cargo test)
         run: ./formtray test native
+      - name: notices (THIRD-PARTY-NOTICES.txt covers every shipped package)
+        run: ./formtray test notices
 
   scripts:
     runs-on: ubuntu-latest

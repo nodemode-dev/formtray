@@ -2,6 +2,7 @@ mod extensions;
 mod glass;
 mod keys;
 mod menu_icons;
+mod notices;
 mod reveal;
 mod theme;
 
@@ -667,6 +668,7 @@ pub fn run() {
             set_hotkey,
             open_demo,
             pause_hotkeys,
+            notices::notices,
             reveal::app_ready,
             extensions::extensions,
             extensions::extensions_stamp,
