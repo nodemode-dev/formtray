@@ -189,6 +189,7 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
       return { applied: ops.length, results };
     },
     commands: () => CATALOGUE.map((c) => ({ ...c })),
+    runNeeds: (command) => (ACTIONS.includes(command) ? "apps" : "document"),
     run: async (ext, command, args) => {
       const a = (args ?? {}) as Record<string, unknown>;
       if (BOARD.includes(command)) {

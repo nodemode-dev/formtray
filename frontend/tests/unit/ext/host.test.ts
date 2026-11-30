@@ -175,6 +175,16 @@ describe('extension frame and consent', () => {
     expect([...card.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Read and change the open document', 'Open files you choose']);
   });
 
+  it('the consent card names the apps permission in its own words, apart from the document', async () => {
+    const r = rig([mkExt('hello', ['document', 'apps'])]);
+    const box = document.createElement('div');
+    r.api.mountPanel('hello', 'main', box, document.createElement('h3'));
+    (box.querySelector('button') as HTMLButtonElement).click();
+    await flush();
+    const card = r.layer.querySelector('.ext-scrim') as HTMLElement;
+    expect([...card.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['Read and change the open document', 'Open, quit and control other Form apps']);
+  });
+
   it('Not Now leaves the extension unloaded and still needing permission', async () => {
     const r = rig([mkExt('hello', ['document'])]);
     const box = document.createElement('div');
@@ -345,11 +355,48 @@ describe('document.read', () => {
 describe('app.commands and app.run', () => {
   const DOCUMENTED = ['board.add', 'board.remove', 'board.resize', 'board.move', 'group.create', 'group.rename', 'group.add', 'group.remove', 'stack.pin', 'stack.unpin', 'app.hide', 'app.unhide', 'app.open', 'app.quit', 'view.show', 'apps.rescan', 'updates.open'];
 
-  async function ready() {
-    const r = rig([mkExt('hello', ['document'])]);
+  async function ready(permissions: Permission[] = ['document', 'apps']) {
+    const r = rig([mkExt('hello', permissions)]);
     const w = await connect(r, 'hello');
     return { r, w, run: (command: string, args: unknown = {}) => w.rpc('app.run', { command, args }) };
   }
+
+  for (const [command, args] of [['app.open', { app: 'formcut' }], ['app.quit', { app: 'formvis' }], ['view.show', { view: 'stack' }], ['apps.rescan', {}], ['updates.open', {}]] as [string, unknown][]) {
+    it(`${command} through app.run fails with -32001 and does nothing when the extension has document but not apps`, async () => {
+      const { r, run } = await ready(['document']);
+      const rep = await run(command, args);
+      expect(rep.error?.code).toBe(-32001);
+      expect(rep.error?.message).toContain('apps permission');
+      expect([r.opened, r.quits, r.views, r.rescans, r.updates, r.saved]).toEqual([[], [], [], 0, 0, []]);
+      expect(r.layer.querySelector('.ext-scrim')).toBeNull();
+    });
+  }
+
+  it('app.open works for an extension that has only the apps permission', async () => {
+    const { r, run } = await ready(['apps']);
+    expect((await run('app.open', { app: 'formcut' })).result).toBeNull();
+    expect(r.opened).toEqual(['formcut']);
+  });
+
+  it('a board command through app.run fails with -32001 and saves nothing when the extension has apps but not document', async () => {
+    const { r, run } = await ready(['apps']);
+    const rep = await run('board.add', { app: 'formwav' });
+    expect(rep.error?.code).toBe(-32001);
+    expect(rep.error?.message).toContain('document permission');
+    expect(r.saved).toEqual([]);
+  });
+
+  for (const permissions of [['document'], ['apps']] as Permission[][]) {
+    it(`app.commands answers an extension that has only ${permissions[0]}`, async () => {
+      const { w } = await ready(permissions);
+      expect(((await w.rpc('app.commands')).result as unknown[]).length).toBe(DOCUMENTED.length);
+    });
+  }
+
+  it('app.commands fails with -32001 for an extension with neither document nor apps', async () => {
+    const { w } = await ready([]);
+    expect((await w.rpc('app.commands')).error?.code).toBe(-32001);
+  });
 
   it('app.commands returns exactly the seventeen commands of the docs table', async () => {
     const { w } = await ready();

@@ -31,7 +31,7 @@ pub const TYPES: &[(&str, &str)] = &[
     (".cube", "text/plain; charset=utf-8"),
     (".woff2", "font/woff2"),
 ];
-pub const PERMISSIONS: &[&str] = &["document", "files-read", "files-write", "network", "models", "native-code"];
+pub const PERMISSIONS: &[&str] = &["document", "apps", "files-read", "files-write", "network", "models", "native-code"];
 
 fn id_ok(s: &str) -> bool {
     let b = s.as_bytes();
