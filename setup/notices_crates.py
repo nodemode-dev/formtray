@@ -3,6 +3,7 @@
 import glob
 import json
 import os
+import re
 import subprocess
 import tomllib
 from typing import Dict, List, Optional, Tuple
@@ -90,3 +91,41 @@ def _licence_files(folder: str, named: Optional[str]) -> List[Tuple[str, str]]:
         with open(os.path.join(folder, name), "r", encoding="utf-8", errors="replace") as handle:
             files.append((name, handle.read()))
     return files
+
+
+VENDORED_DIR = os.path.join("setup", "licence_texts", "crate")
+SOURCE_NAME = "SOURCE.txt"
+SOURCE_URL = re.compile(r"^\s+(\S+): (https://\S+)$")
+
+
+def vendored_texts(repo: str, crate: Crate) -> Optional[Tuple[List[Tuple[str, str]], str]]:
+    """Upstream licence texts kept in the repo for a crate whose published package carries none.
+
+    Each folder setup/licence_texts/crate/<name>-<version>/ holds the texts and a SOURCE.txt saying
+    where they came from. Returns the texts and a one-line source, or None when the folder is absent.
+    """
+    folder = os.path.join(repo, VENDORED_DIR, f"{crate[0]}-{crate[1]}")
+    source_path = os.path.join(folder, SOURCE_NAME)
+    if not os.path.isfile(source_path):
+        return None
+    with open(source_path, encoding="utf-8") as handle:
+        source = handle.read()
+    files = []
+    for name in sorted(os.listdir(folder)):
+        if name != SOURCE_NAME and os.path.isfile(os.path.join(folder, name)):
+            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as handle:
+                files.append((name, handle.read()))
+    if not files:
+        raise ValueError(f"{folder} has a {SOURCE_NAME} but no licence text")
+    return files, source_line(source)
+
+
+def source_line(source: str) -> str:
+    """One line naming where vendored texts came from: upstream files at a ref, or the SPDX text used."""
+    urls = [match.groups() for match in map(SOURCE_URL.match, source.splitlines()) if match]
+    if not urls:
+        raise ValueError(f"{SOURCE_NAME} names no source URL")
+    listed = "; ".join(f"{name} from {url}" for name, url in urls)
+    if source.lower().startswith("reconstructed"):
+        return f"no licence file exists upstream, so the text is reconstructed from the SPDX standard text: {listed}."
+    return f"the licence texts below are the upstream files: {listed}."

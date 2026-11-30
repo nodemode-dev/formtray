@@ -137,5 +137,53 @@ class ShippedCrates(unittest.TestCase):
             notices.notices_crates.locked_crates(repo)
 
 
+UPSTREAM_SOURCE = """Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/example/serde
+Ref: abc123
+Files:
+  LICENSE-MIT: https://github.com/example/serde/blob/abc123/LICENSE-MIT
+"""
+RECONSTRUCTED_SOURCE = """reconstructed from SPDX MPL-2.0, holders from authors in the crate's Cargo.toml
+
+No licence file exists upstream for this package.
+Standard text: spdx/license-list-data v3.29.0
+  LICENSE: https://github.com/spdx/license-list-data/blob/v3.29.0/text/MPL-2.0.txt
+"""
+
+
+class VendoredTexts(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = scratch(self)
+        self.folder = os.path.join(self.repo, notices.notices_crates.VENDORED_DIR, "serde-1.0.0")
+
+    def test_a_crate_without_a_vendored_folder_has_none(self) -> None:
+        self.assertIsNone(notices.notices_crates.vendored_texts(self.repo, ("serde", "1.0.0")))
+
+    def test_upstream_texts_come_back_without_the_source_file_and_name_their_url(self) -> None:
+        write(os.path.join(self.folder, "LICENSE-MIT"), MIT)
+        write(os.path.join(self.folder, "SOURCE.txt"), UPSTREAM_SOURCE)
+        files, line = notices.notices_crates.vendored_texts(self.repo, ("serde", "1.0.0"))
+        self.assertEqual(files, [("LICENSE-MIT", MIT)])
+        self.assertIn("upstream files: LICENSE-MIT from https://github.com/example/serde/blob/abc123/LICENSE-MIT", line)
+
+    def test_a_reconstructed_text_says_so(self) -> None:
+        write(os.path.join(self.folder, "LICENSE"), MIT)
+        write(os.path.join(self.folder, "SOURCE.txt"), RECONSTRUCTED_SOURCE)
+        _files, line = notices.notices_crates.vendored_texts(self.repo, ("serde", "1.0.0"))
+        self.assertIn("reconstructed from the SPDX standard text", line)
+        self.assertIn("v3.29.0/text/MPL-2.0.txt", line)
+
+    def test_a_source_file_without_a_text_is_refused(self) -> None:
+        write(os.path.join(self.folder, "SOURCE.txt"), UPSTREAM_SOURCE)
+        with self.assertRaisesRegex(ValueError, "no licence text"):
+            notices.notices_crates.vendored_texts(self.repo, ("serde", "1.0.0"))
+
+    def test_the_repo_keeps_a_text_for_every_crate_published_without_one(self) -> None:
+        with open(os.path.join(notices.REPO, notices.NOTICES_NAME), encoding="utf-8") as handle:
+            sections = notices.parse(handle.read())
+        bare = [f"{s.name} {s.version}" for s in sections if s.kind == "crate" and not s.files]
+        self.assertEqual(bare, [])
+
+
 if __name__ == "__main__":
     unittest.main()
