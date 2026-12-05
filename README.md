@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formtray.formai.studio/"><b>Download FormTray on formai.studio</b></a> ·
+  <a href="https://formtray.formai.tools/"><b>Download FormTray on formai.tools</b></a> ·
   <a href="https://github.com/nodemode-dev/formcompiler/releases?q=formtray-v&expanded=true">Latest release</a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
@@ -113,13 +113,13 @@ FormTray loads extensions made to the Form Extension Contract (API 1): FormPorta
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormTray for macOS](https://formai.studio/get/formtray/macos) | [FormTray releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtray-v&expanded=true) |
-| Windows | [Download FormTray for Windows](https://formai.studio/get/formtray/windows) | [FormTray releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtray-v&expanded=true) |
-| Linux | [Download FormTray for Linux](https://formai.studio/get/formtray/linux) | [FormTray releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtray-v&expanded=true) |
+| macOS | [Download FormTray for macOS](https://formai.tools/get/formtray/macos) | [FormTray releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtray-v&expanded=true) |
+| Windows | [Download FormTray for Windows](https://formai.tools/get/formtray/windows) | [FormTray releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtray-v&expanded=true) |
+| Linux | [Download FormTray for Linux](https://formai.tools/get/formtray/linux) | [FormTray releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtray-v&expanded=true) |
 
 All FormTray builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
-**Updates come through FormPortal.** FormTray does not update itself: install [FormPortal](https://formai.studio/formportal/) and it keeps FormTray up to date (Preferences has a Check for updates in FormPortal button), or download the new version from the links above.
+**Updates come through FormPortal.** FormTray does not update itself: install [FormPortal](https://formai.tools/formportal/) and it keeps FormTray up to date (Preferences has a Check for updates in FormPortal button), or download the new version from the links above.
 
 ## Run it from source
 
