@@ -7,6 +7,7 @@ mod menu_icons;
 mod notices;
 mod reveal;
 mod theme;
+mod ui_scale;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -95,13 +96,14 @@ fn place(app: &AppHandle, window: &WebviewWindow, view: &str, logical: (f64, f64
         let cx = cursor.map(|c| c.x as i32).unwrap_or(ax + aw / 2);
         ((cx - w / 2).clamp(ax + gap, ax + aw - w - gap), ay + ah - h - gap)
     } else {
-        (ax + (aw - w) / 2, ay + (ah - h) / 2 - ah / 12)
+        ((ax + (aw - w) / 2).max(ax), (ay + (ah - h) / 2 - ah / 12).max(ay))
     };
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
 fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
-    match view {
+    let scale = ui_scale::saved(app);
+    let (w, h) = match view {
         "switcher" => {
             let count = with_engine(app, |e| {
                 let s = e.snapshot();
@@ -112,7 +114,18 @@ fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
         }
         "stack" => (420.0, 452.0),
         _ => (920.0, 660.0),
-    }
+    };
+    (w * scale, h * scale)
+}
+
+fn fix_size(window: &WebviewWindow, logical: (f64, f64)) {
+    let size = LogicalSize::new(logical.0, logical.1);
+    let _ = window.set_resizable(true);
+    let _ = window.set_min_size(None::<LogicalSize<f64>>);
+    let _ = window.set_max_size(None::<LogicalSize<f64>>);
+    let _ = window.set_size(size);
+    let _ = window.set_min_size(Some(size));
+    let _ = window.set_max_size(Some(size));
 }
 
 #[cfg(target_os = "linux")]
@@ -187,13 +200,7 @@ fn settle_view(app: &AppHandle, view: &str) {
     let Some(window) = panel(app, PANEL) else { return };
     let logical = panel_size(app, view);
     if *shell.size.lock().unwrap() != logical {
-        let size = LogicalSize::new(logical.0, logical.1);
-        let _ = window.set_resizable(true);
-        let _ = window.set_min_size(None::<LogicalSize<f64>>);
-        let _ = window.set_max_size(None::<LogicalSize<f64>>);
-        let _ = window.set_size(size);
-        let _ = window.set_min_size(Some(size));
-        let _ = window.set_max_size(Some(size));
+        fix_size(&window, logical);
         *shell.size.lock().unwrap() = logical;
     }
     place(app, &window, view, logical);
@@ -297,6 +304,8 @@ fn open_prefs(app: &AppHandle) {
     if let Some(w) = panel(app, "prefs") {
         broadcast(app);
         let _ = app.emit_to("prefs", "view:shown", "menu");
+        let scale = ui_scale::saved(app);
+        fix_size(&w, (640.0 * scale, 600.0 * scale));
         let _ = w.center();
         let _ = w.show();
         raise(&w);
@@ -705,6 +714,8 @@ pub fn run() {
             pause_hotkeys,
             desktop_entry_status,
             desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set,
             notices::notices,
             reveal::app_ready,
             extensions::extensions,
@@ -713,6 +724,11 @@ pub fn run() {
             extensions::extension_answer,
             extensions::extensions_manage
         ])
+        .on_page_load(|webview, _payload| {
+            if webview.label() != "splash" {
+                ui_scale::apply(webview);
+            }
+        })
         .on_window_event(|window, event| match event {
             WindowEvent::Focused(false) if window.label() == PANEL => {
                 let app = window.app_handle().clone();

@@ -1,6 +1,7 @@
 import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
 import { createExtensions, loadListing, type Listing } from "./ext/host";
 import { syncIdentity } from "./ui";
+import { bootScale } from "./ui-scale";
 import { apps } from "./views/apps";
 import { prefsView } from "./views/prefs";
 import { stack } from "./views/stack";
@@ -9,6 +10,7 @@ import type { Ctx, ViewModule } from "./views/types";
 import { widgets } from "./views/widgets";
 import { windowsView } from "./views/windows";
 
+bootScale();
 const params = new URLSearchParams(location.search);
 const requested = params.get("view") as View | null;
 const view = (requested ?? "widgets") as View;

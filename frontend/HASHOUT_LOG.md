@@ -216,3 +216,10 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - logged: v0.20.0 · 2026-12-11
 - The shell writes the AppImage's applications menu entry at start (src-tauri HASHOUT_LOG, #menu-entry) and remembers the outcome. The panel asks `desktop_entry_status` once, on its first `view:placed`, because the panel window is built hidden and a notice raised at page load would time out before anyone sees it; Settings never asks for the notice. When the outcome is `added` it shows one notice through the app's own toast, which now takes an optional action: the button is appended to the toast node, the toast gets `has-action` (pointer events on, a 14 px radius for two lines) and stays 15 s instead of 3.2 s. Remove calls `desktop_entry_set {on: false}`. The toast is fixed and already reserved on the z-toast layer, so nothing moves under it.
 - Settings > General gets the switch "Add to the applications menu (AppImage)", built hidden and shown only when the status says `appimage`; the Settings window is hidden while the answer arrives, so no row appears under the person's eyes. The switch shows the answer of `desktop_entry_set`, not the click. The browser preview answers `outcome: none, appimage: false`.
+
+## Interface size 2026-12-11 {#ui-scale}
+
+- refers-to: src/ui-scale.ts, src/main.ts :: bootScale
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- `ui-scale.ts` is the family file as it is (its single quotes included, so it stays byte for byte the family's). In the app the shell sets the page zoom before the page paints (src-tauri HASHOUT_LOG, #ui-scale) and `bootScale` does nothing; in the browser preview `bootScale`, the first statement of main.ts, sets CSS zoom on the root from `formai.uiScale` in localStorage.
