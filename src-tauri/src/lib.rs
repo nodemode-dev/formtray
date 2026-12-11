@@ -274,7 +274,8 @@ fn register_hotkeys(app: &AppHandle) {
 fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
     let action = app.state::<Shell>().chords.lock().unwrap().get(&shortcut.id()).cloned();
     let Some(action) = action else { return };
-    let shown = app.state::<Shell>().shown.lock().unwrap().clone();    match action.as_str() {
+    let shown = app.state::<Shell>().shown.lock().unwrap().clone();
+    match action.as_str() {
         "switcher" | "switcher-back" => {
             let step: i32 = if action == "switcher" { 1 } else { -1 };
             if shown.as_deref() == Some("switcher") {
