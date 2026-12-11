@@ -16,7 +16,7 @@
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.20.0" src="https://img.shields.io/badge/status-Live%20--%20v0.20.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -105,7 +105,9 @@ FormTray loads extensions made to the Form Extension Contract (API 1): FormPorta
 - **Interface:** vanilla TypeScript and Vite with zero runtime dependencies.
 - **Finds apps by name:** reads FormPortal's install record first, then every bundle identifier and name each app has shipped under.
 - **Opens what FormPortal installed (Linux and Windows):** FormPortal keeps a list of the files of each app it installs, with a SHA-256 for each. When you open an app FormPortal installed, FormTray compares its program file with that list first and starts it only if the file is the one FormPortal installed. If the file has changed, is missing, or the list cannot be read, FormTray does not start the app: the window shows one sentence saying so, the command line prints it and exits with 1, and either asks you to install the app again with FormPortal. An app with no such list (installed another way, or by an older FormPortal) opens as before. macOS does not make this check. Only the program file is compared, not the rest of the install folder.
-- **Release gated:** only Form family apps whose release wave has opened (or that FormPortal's catalogue shows as released) are listed, under their canonical names (FormVis, FormCut, FormWav, form.md, FormDeck, FormBench, FormAT, FormMCP, FormSkills, FormDAM and the rest). Icons are the owner's family icon pack, dark and light, following the system appearance.
+- **Release gated:** only Form family apps whose release wave has opened (or that FormPortal's catalogue shows as released) are listed, under their canonical names (FormVis, FormCut, FormWav, form.md, FormDeck, FormBench, FormAT, FormMCP, FormSkills, FormDAM and the rest). Icons are the owner's family icon pack, dark and light, following the theme.
+- **Themes and size:** the 26 Form family themes (FORM-DARK by default, six light ones, AMOLED Black in true black) with FormTray's pink accent, and an interface size from 50 to 200% (Settings, Ctrl or Cmd with + and -, or the menu bar menu). People who used FormTray before 0.20.0 keep their earlier look until they pick a theme.
+- **Linux:** the AppImage uses the system's Wayland libraries when present (`FORMTRAY_BUNDLED_WAYLAND=1` keeps its own) and adds itself to the applications menu on first start; Settings can remove the entry.
 - **Offline:** FormTray never touches the network. It reads, but never writes, FormPortal's data at `studio.formai.portal` (falling back to `dev.formai.portal`): `installed.json` and the catalogue.
 - **Tested:** the Rust tests in `core/tests/` and `cli/tests/` (registry, settings, the family contract, FormPortal's files record and Linux launches).
 
@@ -141,7 +143,7 @@ On Windows run `formtray_oc_install.bat`, then `formtray.bat`. `./build_app` bui
 Default hotkeys: the Switcher is Option + Tab on macOS and Alt + ` on Windows and Linux (X11). On Wayland, bind `formtray --view apps` (or `switcher`, `stack`, `windows`, `widgets`) in your desktop's keyboard settings.
 
 > [!IMPORTANT]
-> **Status:** released. Add a Form app by adding one entry to `core/data/apps.json`; it shows once its release wave opens. FormPortal installs and updates apps; FormTray only opens and switches them.
+> **Status:** Live, built and released for macOS, Windows and Linux. Add a Form app by adding one entry to `core/data/apps.json`; it shows once its release wave opens. FormPortal installs and updates apps; FormTray only opens and switches them.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to formcompiler. See [`CLAUDE.md`](CLAUDE.md).
 
