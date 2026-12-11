@@ -240,7 +240,8 @@ export function prefsView(): ViewModule {
           })
           .catch((err) => ctx.toast(String(err)));
       });
-      void call<DesktopEntryStatus>("desktop_entry_status").then((s) => {
+      void call<DesktopEntryStatus | undefined>("desktop_entry_status").then((s) => {
+        if (!s) return;
         menuEntry.checked = s.enabled;
         menuField.hidden = !s.appimage;
       });

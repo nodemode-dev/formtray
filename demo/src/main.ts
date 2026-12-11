@@ -1,6 +1,5 @@
 import { call, engine, on, onUiLog, VIEWS, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
 import { icons } from "../../frontend/src/icons";
-import { applyTheme } from "../../frontend/src/theme";
 import { syncIdentity } from "../../frontend/src/ui";
 import { apps } from "../../frontend/src/views/apps";
 import { prefsView } from "../../frontend/src/views/prefs";
@@ -160,7 +159,6 @@ async function start() {
     },
   };
 
-  applyTheme(snap.prefs.theme, snap.prefs.accent, false);
   build(snap);
   refit();
   new ResizeObserver(refit).observe(stage);
@@ -185,7 +183,6 @@ async function start() {
       syncIdentity(next);
     }
     html.dataset.platform = next.platform;
-    applyTheme(next.prefs.theme, next.prefs.accent, false);
     desktop.sync(next, engine.now());
     syncStatus();
   });

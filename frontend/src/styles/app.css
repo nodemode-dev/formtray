@@ -1353,15 +1353,15 @@ html[data-tone="light"] .app-icon img.ai-light {
   transform: translateX(16px);
 }
 
-html[data-theme] .switch:checked {
+html[data-form-theme] .switch:checked {
   background: var(--accent);
 }
 
-html[data-theme] .switch:checked::after {
+html[data-form-theme] .switch:checked::after {
   background: var(--accent-ink);
 }
 
-html[data-theme] .pill[aria-selected="true"] {
+html[data-form-theme] .pill[aria-selected="true"] {
   background: var(--accent);
   color: var(--accent-ink);
   box-shadow: inset 0 0 0 1px var(--accent);

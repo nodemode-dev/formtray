@@ -65,10 +65,10 @@ export function applyTheme(theme: string, accent: string, keep = true): void {
   const scheme = earlier ? "" : THEMES[id].light ? "light" : "dark";
   if (root.style.colorScheme !== scheme) root.style.colorScheme = scheme;
   if (earlier) {
-    drop(root, "theme");
+    drop(root, "formTheme");
     drop(root, "tone");
   } else {
-    write(root, "theme", id);
+    write(root, "formTheme", id);
     write(root, "tone", scheme);
   }
   if (changed) document.dispatchEvent(new CustomEvent(THEME_EVENT));
