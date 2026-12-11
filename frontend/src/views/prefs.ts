@@ -1,4 +1,4 @@
-import { native, VIEWS, call, type AppState, type Prefs, type ShellInfo, type Snapshot, type View } from "../bridge";
+import { native, VIEWS, call, type AppState, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "../bridge";
 import { DEMOS, openDemo } from "../demos";
 import { icons } from "../icons";
 import { appIcon, appName, el, iconButton, prettyChord } from "../ui";
@@ -213,6 +213,21 @@ export function prefsView(): ViewModule {
       login = el("input", "switch");
       login.type = "checkbox";
       login.addEventListener("change", save);
+      const menuEntry = el("input", "switch");
+      menuEntry.type = "checkbox";
+      const menuField = field("Add to the applications menu (AppImage)", menuEntry, "FormTray keeps an entry for this AppImage in your applications menu. Turning it off removes the entry.");
+      menuField.hidden = true;
+      menuEntry.addEventListener("change", () => {
+        call<DesktopEntryStatus>("desktop_entry_set", { on: menuEntry.checked })
+          .then((s) => {
+            menuEntry.checked = s.enabled;
+          })
+          .catch((err) => ctx.toast(String(err)));
+      });
+      void call<DesktopEntryStatus>("desktop_entry_status").then((s) => {
+        menuEntry.checked = s.enabled;
+        menuField.hidden = !s.appimage;
+      });
 
       const list = el("div", "pf-apps");
       appList = list;
@@ -254,7 +269,7 @@ export function prefsView(): ViewModule {
 
       const body = el("div", "pf-body");
       body.append(
-        section("General", field("Opens with", defaultView, "The view FormTray shows when it starts."), field("Open at login", login, "Off by default. FormTray waits in the menu bar until a hotkey or the Dock icon calls it.")),
+        section("General", field("Opens with", defaultView, "The view FormTray shows when it starts."), field("Open at login", login, "Off by default. FormTray waits in the menu bar until a hotkey or the Dock icon calls it."), menuField),
         section("Demos", demos, demoNote),
         section("Apps", list),
         section("Where to look", locations, rescan),

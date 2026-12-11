@@ -208,3 +208,11 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - refers-to: bridge.ts :: open_demo in the preview branch; demo/src/bridge.ts :: open_demo
 - kind: decision
 - The browser preview opens `/demos/{id}.html` in a new tab. The browser demos mount the same Settings view, so their bridge answers `open_demo` by following the page's own demo link (`.demo-links a[data-demo]`), which is right on file://, in the repository and in the app's copies.
+
+## Applications menu entry (AppImage) 2026-12-11 {#menu-entry}
+
+- refers-to: src/main.ts :: toast (action), menuEntryNotice, the first view:placed; src/views/prefs.ts :: menuField; bridge.ts :: DesktopEntryStatus and the preview answer; styles/app.css :: .toast.has-action, .toast-action
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- The shell writes the AppImage's applications menu entry at start (src-tauri HASHOUT_LOG, #menu-entry) and remembers the outcome. The panel asks `desktop_entry_status` once, on its first `view:placed`, because the panel window is built hidden and a notice raised at page load would time out before anyone sees it; Settings never asks for the notice. When the outcome is `added` it shows one notice through the app's own toast, which now takes an optional action: the button is appended to the toast node, the toast gets `has-action` (pointer events on, a 14 px radius for two lines) and stays 15 s instead of 3.2 s. Remove calls `desktop_entry_set {on: false}`. The toast is fixed and already reserved on the z-toast layer, so nothing moves under it.
+- Settings > General gets the switch "Add to the applications menu (AppImage)", built hidden and shown only when the status says `appimage`; the Settings window is hidden while the answer arrives, so no row appears under the person's eyes. The switch shows the answer of `desktop_entry_set`, not the click. The browser preview answers `outcome: none, appimage: false`.

@@ -1,4 +1,4 @@
-import { call, native, on, VIEWS, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
+import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
 import { createExtensions, loadListing, type Listing } from "./ext/host";
 import { syncIdentity } from "./ui";
 import { apps } from "./views/apps";
@@ -62,11 +62,34 @@ function activate(next: View, reason: string) {
 let onView: (v: View) => void = () => undefined;
 
 let toastTimer = 0;
-function toast(message: string) {
+function toast(message: string, action?: { label: string; run(): void }) {
   toastBox.textContent = message;
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn toast-action";
+    button.textContent = action.label;
+    button.addEventListener("click", () => {
+      toastBox.classList.remove("is-on");
+      action.run();
+    });
+    toastBox.append(button);
+  }
+  toastBox.classList.toggle("has-action", Boolean(action));
   toastBox.classList.add("is-on");
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toastBox.classList.remove("is-on"), 3200);
+  toastTimer = window.setTimeout(() => toastBox.classList.remove("is-on"), action ? 15000 : 3200);
+}
+
+async function menuEntryNotice() {
+  const entry = await call<DesktopEntryStatus>("desktop_entry_status").catch(() => null);
+  if (entry?.outcome !== "added") return;
+  toast("FormTray was added to your applications menu. You can remove it now or turn this off at any time in Settings.", {
+    label: "Remove",
+    run: () => {
+      call("desktop_entry_set", { on: false }).catch((e) => toast(String(e)));
+    },
+  });
 }
 
 async function start() {
@@ -171,7 +194,13 @@ async function start() {
     activate(p.view, p.reason);
     afterPaint(() => call("settle", { view: p.view }));
   });
-  await on<string>("view:placed", () => afterPaint(() => afterPaint(() => document.documentElement.classList.remove("is-moving"))));
+  let entryAsked = !panelMode;
+  await on<string>("view:placed", () => {
+    afterPaint(() => afterPaint(() => document.documentElement.classList.remove("is-moving")));
+    if (entryAsked) return;
+    entryAsked = true;
+    void menuEntryNotice();
+  });
   if (native && panelMode && requested) {
     const now = await call<View | null>("current_view");
     if (now && now !== active) activate(now, "launch");

@@ -212,3 +212,10 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - kind: fix
 - logged: v0.20.0 · 2026-12-11
 - The AppImage carries the build machine's libwayland-client, -cursor, -egl and -server, and on a newer system Mesa's EGL driver needs the newer libwayland-client, so WebKitGTK stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER". `system_wayland.rs` is the family file from FormVis 2.10.1 with the names changed: when APPDIR is set and the AppImage carries one of the four libraries, the program starts itself once more with the system's copies in LD_PRELOAD (the loader reads it only at start), and the web view's processes inherit it. `FORMTRAY_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It is called first in `main()`, before `formtray_shell::run` and so before `reveal::mark_launch`, because the restart replaces the process. The module lives in the binary crate (main.rs), not the library, as nothing else calls it. deb, rpm and Flatpak have no APPDIR and are not affected. Not run on a real Wayland desktop here; `cargo check -p formtray` compiles it on Linux.
+
+## Applications menu entry (AppImage) 2026-12-11 {#menu-entry}
+
+- refers-to: src/desktop_entry.rs, src/lib.rs :: DESKTOP, setup, desktop_entry_status, desktop_entry_set
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- `desktop_entry.rs` is the family file as it is. On Linux, setup manages `DesktopEntry` and runs `desktop_entry::sync` with `DESKTOP` (id `ai.nodemode.formtray`, the bundle identifier, so the icon name matches what the deb and rpm install; name FormTray; comment "One dock icon for every Form app", the catalogue summary; category Utility). It runs in setup, after main() has already done the Wayland restart. With no APPIMAGE it does nothing, so the deb and rpm keep their own entries. `desktop_entry_status` and `desktop_entry_set {on}` are Linux commands; elsewhere two stand-ins answer `{ outcome: none, appimage: false, enabled: false, path: "" }`. No capability entry is needed: build.rs has no app manifest, so the app's own commands are allowed as before. Not run from a real AppImage here.

@@ -1347,6 +1347,22 @@ html[data-native="false"][data-view="prefs"] .panel { width: 640px; height: 600p
   transform: translate(-50%, 0);
 }
 
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: max-content;
+  border-radius: var(--radius-m);
+}
+
+.toast.has-action.is-on {
+  pointer-events: auto;
+}
+
+.toast-action {
+  flex: none;
+}
+
 /* extensions: the panel sheet, consent and dialog cards, docked tiles, commands in Apps */
 .ext-layer {
   position: absolute;

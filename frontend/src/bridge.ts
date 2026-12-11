@@ -63,6 +63,13 @@ export interface ShellInfo {
   version: string;
 }
 
+export interface DesktopEntryStatus {
+  outcome: "none" | "added" | "updated" | "kept" | "off" | "failed";
+  appimage: boolean;
+  enabled: boolean;
+  path: string;
+}
+
 interface TauriGlobal {
   core: { invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> };
   event: { listen<T>(name: string, cb: (e: { payload: T }) => void): Promise<() => void> };
@@ -110,6 +117,7 @@ export async function call<T>(cmd: string, args?: Record<string, unknown>): Prom
   if (tauri) return tauri.core.invoke<T>(cmd, args);
   if (cmd === "snapshot") return (await previewSnapshot()) as T;
   if (cmd === "shell_info") return { glass: "css", issues: [], wayland: false, version: "preview" } as T;
+  if (cmd === "desktop_entry_status" || cmd === "desktop_entry_set") return { outcome: "none", appimage: false, enabled: false, path: "" } as T;
   if (cmd === "set_prefs") {
     const snap = await previewSnapshot();
     snap.prefs = args?.prefs as Prefs;

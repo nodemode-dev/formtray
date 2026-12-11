@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod extensions;
 mod glass;
 mod keys;
@@ -24,6 +26,13 @@ const PANEL: &str = "panel";
 const BACKGROUND_FLAG: &str = "--background";
 const DEMO_WINDOW: &str = "demo-";
 const DEMOS: &[(&str, &str)] = &[("overview", "Overview"), ("switcher", "Switcher and hotkeys"), ("widgets", "Widgets and layout")];
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.formtray",
+    name: "FormTray",
+    comment: "One dock icon for every Form app",
+    categories: "Utility;",
+};
 
 #[derive(Clone, Serialize)]
 struct HotkeyIssue {
@@ -633,6 +642,32 @@ fn rescan(app: AppHandle) {
     refresh_tray(&app);
 }
 
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>, on: bool) -> Result<desktop_entry::Status, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)?;
+    Ok(desktop_entry::status(&app, &state, &DESKTOP))
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    desktop_entry_status()
+}
+
 pub fn run() {
     reveal::mark_launch();
     let app = tauri::Builder::default()
@@ -668,6 +703,8 @@ pub fn run() {
             set_hotkey,
             open_demo,
             pause_hotkeys,
+            desktop_entry_status,
+            desktop_entry_set,
             notices::notices,
             reveal::app_ready,
             extensions::extensions,
@@ -700,6 +737,11 @@ pub fn run() {
         })
         .setup(|app| {
             let handle = app.handle().clone();
+            #[cfg(target_os = "linux")]
+            {
+                app.manage(desktop_entry::DesktopEntry::default());
+                desktop_entry::sync(&handle, &DESKTOP);
+            }
             let mut mode = "css";
             for label in [PANEL, "prefs"].iter() {
                 if let Some(w) = panel(&handle, label) {
