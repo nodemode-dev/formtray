@@ -15,7 +15,8 @@ src-tauri/
 ├── capabilities/default.json  core plus hide and drag for panel and prefs
 ├── icons/                     app icon set, tray.png (macOS template), tray_light.png and tray_dark.png
 └── src/
-    ├── main.rs                calls formtray_shell::run
+    ├── main.rs                on Linux the system's Wayland libraries first, then formtray_shell::run
+    ├── system_wayland.rs      AppImage: start again with the system's libwayland in LD_PRELOAD
     ├── lib.rs                 state, commands, show and place, hotkeys, tray menu and refresh, appicon scheme, run loop
     ├── glass.rs               Liquid Glass, vibrancy, acrylic, css
     ├── keys.rs                is the Switcher's modifier still held
@@ -204,3 +205,10 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - kind: fix
 - logged: v0.16.2 · 2026-11-10
 - The shell keeps one Engine for its whole life and never re-read prefs.json or usage.json, so `formtray-cli hotkey ...` (or a hand edit) did nothing in the running app and was then overwritten by the app's next save (every widget drag or setting toggle), and CLI opens were lost from Recent and the Switcher order. Each poller tick (1 s with a panel or Settings visible, 3 s otherwise) now calls the engine's `reload_changed` (core HASHOUT_LOG, #reload); when it reports a change, the hotkeys are registered again, the state is broadcast and the tray menu rebuilt on the main thread. Not compiled here (the shell needs WebKit); the code follows the poller's existing `run_on_main_thread` refresh. Not run in the app.
+
+## Linux AppImage on Wayland 2026-12-11 {#wayland}
+
+- refers-to: src/system_wayland.rs, src/main.rs :: main
+- kind: fix
+- logged: v0.20.0 · 2026-12-11
+- The AppImage carries the build machine's libwayland-client, -cursor, -egl and -server, and on a newer system Mesa's EGL driver needs the newer libwayland-client, so WebKitGTK stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER". `system_wayland.rs` is the family file from FormVis 2.10.1 with the names changed: when APPDIR is set and the AppImage carries one of the four libraries, the program starts itself once more with the system's copies in LD_PRELOAD (the loader reads it only at start), and the web view's processes inherit it. `FORMTRAY_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It is called first in `main()`, before `formtray_shell::run` and so before `reveal::mark_launch`, because the restart replaces the process. The module lives in the binary crate (main.rs), not the library, as nothing else calls it. deb, rpm and Flatpak have no APPDIR and are not affected. Not run on a real Wayland desktop here; `cargo check -p formtray` compiles it on Linux.
