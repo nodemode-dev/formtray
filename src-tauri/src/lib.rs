@@ -312,6 +312,19 @@ fn open_prefs(app: &AppHandle) {
     }
 }
 
+fn refit(app: &AppHandle) {
+    if let Some(w) = panel(app, "prefs").filter(|w| w.is_visible().unwrap_or(false)) {
+        let scale = ui_scale::saved(app);
+        fix_size(&w, (640.0 * scale, 600.0 * scale));
+        let _ = w.center();
+        let _ = app.emit_to("prefs", "view:shown", "menu");
+    }
+    let shown = app.state::<Shell>().shown.lock().unwrap().clone();
+    if let Some(view) = shown {
+        show_view(app, &view, "switch");
+    }
+}
+
 fn open_demo_window(app: &AppHandle, id: &str) -> Result<(), String> {
     let Some((id, title)) = DEMOS.iter().find(|(d, _)| *d == id) else {
         return Err(format!("There is no demo called {id}."));
@@ -392,6 +405,10 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .collect::<tauri::Result<_>>()?;
     let demo_refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = demo_items.iter().map(|i| i as &dyn tauri::menu::IsMenuItem<tauri::Wry>).collect();
     let demos = Submenu::with_id_and_items(app, "demo-menu", "Demos", true, &demo_refs)?;
+    let zoom_in = MenuItem::with_id(app, "zoom-in", "Zoom In", true, None::<&str>)?;
+    let zoom_out = MenuItem::with_id(app, "zoom-out", "Zoom Out", true, None::<&str>)?;
+    let zoom_reset = MenuItem::with_id(app, "zoom-reset", "Actual Size", true, None::<&str>)?;
+    let size = Submenu::with_id_and_items(app, "size-menu", "Interface Size", true, &[&zoom_in, &zoom_out, &zoom_reset])?;
     let updates = MenuItem::with_id(app, "updates", "Check for Updates...", true, None::<&str>)?;
     let prefs = MenuItem::with_id(app, "prefs", "Settings...", true, Some("CmdOrCtrl+,"))?;
     let login = CheckMenuItem::with_id(app, "login", "Open at Login", true, login_on, None::<&str>)?;
@@ -413,7 +430,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         refs.push(&sep0);
     }
     refs.extend(items.iter().map(|i| i as &dyn tauri::menu::IsMenuItem<tauri::Wry>));
-    refs.extend([&sep1 as &dyn tauri::menu::IsMenuItem<tauri::Wry>, &ext_menu, &demos, &updates, &rescan, &prefs, &login, &sep2, &quit]);
+    refs.extend([&sep1 as &dyn tauri::menu::IsMenuItem<tauri::Wry>, &ext_menu, &demos, &size, &updates, &rescan, &prefs, &login, &sep2, &quit]);
     Menu::with_items(app, &refs)
 }
 
@@ -495,6 +512,20 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 broadcast(app);
             }
             "quit" => app.exit(0),
+            "zoom-in" | "zoom-out" | "zoom-reset" => {
+                let now = ui_scale::saved(app);
+                let next = match event.id().as_ref() {
+                    "zoom-in" => now + 0.1,
+                    "zoom-out" => now - 0.1,
+                    _ => 1.0,
+                };
+                match ui_scale::ui_scale_set(app.clone(), (next * 100.0).round() / 100.0) {
+                    Ok(_) => refit(app),
+                    Err(e) => {
+                        let _ = app.emit("notice", e);
+                    }
+                }
+            }
             other => {
                 if extensions::on_menu(app, other) {
                     return;

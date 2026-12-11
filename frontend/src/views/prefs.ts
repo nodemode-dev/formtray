@@ -2,6 +2,7 @@ import { native, VIEWS, call, type AppState, type DesktopEntryStatus, type Prefs
 import { DEMOS, openDemo } from "../demos";
 import { icons } from "../icons";
 import { appIcon, appName, el, iconButton, prettyChord } from "../ui";
+import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "../ui-scale";
 import { noticesPanel } from "./notices";
 import type { Ctx, ViewModule } from "./types";
 
@@ -31,6 +32,8 @@ export function prefsView(): ViewModule {
   let keys: HTMLElement;
   let about: HTMLElement;
   let appList: HTMLElement;
+  let sizePreset: HTMLSelectElement;
+  let sizeCustom: HTMLInputElement;
   let capturing: string | null = null;
   let keySignature = "";
   const rows = new Map<string, { row: HTMLElement; show: HTMLInputElement; pin: HTMLInputElement; where: HTMLElement }>();
@@ -51,6 +54,14 @@ export function prefsView(): ViewModule {
   }
 
   const save = () => ctx.savePrefs(draft());
+
+  function showScale(scale: number) {
+    const preset = UI_SCALE_PRESETS.find((p) => Math.abs(p - scale) < 0.001);
+    const choice = preset === undefined ? "custom" : String(preset);
+    if (sizePreset.value !== choice) sizePreset.value = choice;
+    const percent = String(Math.round(scale * 100));
+    if (document.activeElement !== sizeCustom && sizeCustom.value !== percent) sizeCustom.value = percent;
+  }
 
   function section(title: string, ...children: Node[]): HTMLElement {
     const s = el("section", "pf-section");
@@ -228,6 +239,35 @@ export function prefsView(): ViewModule {
         menuEntry.checked = s.enabled;
         menuField.hidden = !s.appimage;
       });
+      document.addEventListener(UI_SCALE_EVENT, (e) => showScale((e as CustomEvent<{ scale: number }>).detail.scale));
+
+      sizePreset = el("select", "pf-select");
+      for (const preset of UI_SCALE_PRESETS) {
+        const o = el("option", "", `${Math.round(preset * 100)}%`);
+        o.value = String(preset);
+        sizePreset.append(o);
+      }
+      const custom = el("option", "", "Custom");
+      custom.value = "custom";
+      sizePreset.append(custom);
+      sizeCustom = el("input", "pf-number");
+      sizeCustom.type = "number";
+      sizeCustom.min = String(UI_SCALE_MIN * 100);
+      sizeCustom.max = String(UI_SCALE_MAX * 100);
+      sizeCustom.step = "5";
+      sizeCustom.setAttribute("aria-label", "Interface size in percent");
+      sizePreset.addEventListener("change", () => {
+        if (sizePreset.value === "custom") return sizeCustom.focus();
+        void setScale(Number(sizePreset.value)).then(showScale);
+      });
+      sizeCustom.addEventListener("change", () => {
+        void setScale(Number(sizeCustom.value) / 100).then(showScale);
+      });
+      const sizeControl = el("span", "pf-size");
+      sizeControl.append(sizePreset, sizeCustom, el("span", "pf-unit", "%"));
+      const sizeField = field("Interface size", sizeControl, "Makes the panels and Settings larger or smaller, from 50 to 200%. Ctrl or Cmd with + and - change it, and 0 goes back to 100%.");
+      showScale(readScale());
+      void syncScale().then(showScale);
 
       const list = el("div", "pf-apps");
       appList = list;
@@ -269,7 +309,7 @@ export function prefsView(): ViewModule {
 
       const body = el("div", "pf-body");
       body.append(
-        section("General", field("Opens with", defaultView, "The view FormTray shows when it starts."), field("Open at login", login, "Off by default. FormTray waits in the menu bar until a hotkey or the Dock icon calls it."), menuField),
+        section("General", field("Opens with", defaultView, "The view FormTray shows when it starts."), field("Open at login", login, "Off by default. FormTray waits in the menu bar until a hotkey or the Dock icon calls it."), sizeField, menuField),
         section("Demos", demos, demoNote),
         section("Apps", list),
         section("Where to look", locations, rescan),
@@ -292,6 +332,7 @@ export function prefsView(): ViewModule {
       void renderKeys(snap);
     },
     shown() {
+      void syncScale().then(showScale);
       if (capturing) return finishCapture();
       void renderKeys(ctx.snap);
     },

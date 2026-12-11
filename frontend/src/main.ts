@@ -1,7 +1,7 @@
 import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
 import { createExtensions, loadListing, type Listing } from "./ext/host";
 import { syncIdentity } from "./ui";
-import { bootScale } from "./ui-scale";
+import { bootScale, scaleChord, UI_SCALE_EVENT } from "./ui-scale";
 import { apps } from "./views/apps";
 import { prefsView } from "./views/prefs";
 import { stack } from "./views/stack";
@@ -217,7 +217,9 @@ async function start() {
       return;
     }
     const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
-    if (e.key === "Escape") {
+    if (scaleChord(e)) {
+      e.preventDefault();
+    } else if (e.key === "Escape") {
       ctx.dismiss();
       e.preventDefault();
     } else if ((e.metaKey || e.ctrlKey) && e.key === ",") {
@@ -227,6 +229,10 @@ async function start() {
       ctx.go(VIEWS[Number(e.key) - 1]);
       e.preventDefault();
     }
+  });
+
+  document.addEventListener(UI_SCALE_EVENT, () => {
+    if (native) call("show", { view: panelMode ? active : "prefs" }).catch(() => undefined);
   });
 
   if (panelMode && snap.platform === "linux") {
