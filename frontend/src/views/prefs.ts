@@ -2,6 +2,7 @@ import { native, VIEWS, call, type AppState, type DesktopEntryStatus, type Prefs
 import { DEMOS, openDemo } from "../demos";
 import { icons } from "../icons";
 import { appIcon, appName, el, iconButton, prettyChord } from "../ui";
+import { EARLIER_THEME, FORMTRAY_HUE, themeList } from "../theme";
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "../ui-scale";
 import { noticesPanel } from "./notices";
 import type { Ctx, ViewModule } from "./types";
@@ -32,6 +33,9 @@ export function prefsView(): ViewModule {
   let keys: HTMLElement;
   let about: HTMLElement;
   let appList: HTMLElement;
+  let themeSelect: HTMLSelectElement;
+  let earlierOption: HTMLOptionElement;
+  let accentInput: HTMLInputElement;
   let sizePreset: HTMLSelectElement;
   let sizeCustom: HTMLInputElement;
   let capturing: string | null = null;
@@ -47,6 +51,7 @@ export function prefsView(): ViewModule {
       ...p,
       default_view: defaultView.value as View,
       open_at_login: login.checked,
+      theme: themeSelect.value,
       hidden,
       pinned,
       locations: locations.value.split("\n").map((s) => s.trim()).filter(Boolean),
@@ -239,6 +244,26 @@ export function prefsView(): ViewModule {
         menuEntry.checked = s.enabled;
         menuField.hidden = !s.appimage;
       });
+      themeSelect = el("select", "pf-select");
+      for (const t of themeList()) {
+        const o = el("option", "", t.label);
+        o.value = t.id;
+        themeSelect.append(o);
+      }
+      earlierOption = el("option", "", "Light or dark with the system (earlier look)");
+      earlierOption.value = EARLIER_THEME;
+      earlierOption.hidden = true;
+      themeSelect.append(earlierOption);
+      themeSelect.addEventListener("change", save);
+      accentInput = el("input", "pf-color");
+      accentInput.type = "color";
+      accentInput.setAttribute("aria-label", "Accent colour");
+      accentInput.addEventListener("change", () => ctx.savePrefs({ ...draft(), accent: accentInput.value }));
+      const accentReset = el("button", "pf-reset", "Default");
+      accentReset.type = "button";
+      accentReset.addEventListener("click", () => ctx.savePrefs({ ...draft(), accent: FORMTRAY_HUE }));
+      const accentControl = el("span", "pf-theme");
+      accentControl.append(accentInput, accentReset);
       document.addEventListener(UI_SCALE_EVENT, (e) => showScale((e as CustomEvent<{ scale: number }>).detail.scale));
 
       sizePreset = el("select", "pf-select");
@@ -310,6 +335,7 @@ export function prefsView(): ViewModule {
       const body = el("div", "pf-body");
       body.append(
         section("General", field("Opens with", defaultView, "The view FormTray shows when it starts."), field("Open at login", login, "Off by default. FormTray waits in the menu bar until a hotkey or the Dock icon calls it."), sizeField, menuField),
+        section("Appearance", field("Theme", themeSelect, "26 themes, light and dark. FORM-DARK is the default."), field("Accent colour", accentControl, "Used for switches and the selected category. Text on it turns black or white so it stays readable.")),
         section("Demos", demos, demoNote),
         section("Apps", list),
         section("Where to look", locations, rescan),
@@ -327,6 +353,10 @@ export function prefsView(): ViewModule {
       ctx.snap = snap;
       if (document.activeElement !== defaultView) defaultView.value = snap.prefs.default_view;
       if (document.activeElement !== login) login.checked = snap.prefs.open_at_login;
+      earlierOption.hidden = snap.prefs.theme !== EARLIER_THEME;
+      if (themeSelect.value !== snap.prefs.theme) themeSelect.value = [...themeSelect.options].some((o) => o.value === snap.prefs.theme) ? snap.prefs.theme : "form-dark";
+      const accent = snap.prefs.accent || FORMTRAY_HUE;
+      if (accentInput.value !== accent) accentInput.value = accent;
       if (document.activeElement !== locations) locations.value = snap.prefs.locations.join("\n");
       syncRows(snap);
       void renderKeys(snap);

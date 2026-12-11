@@ -2,6 +2,7 @@ import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type Shel
 import { createExtensions, loadListing, type Listing } from "./ext/host";
 import { syncIdentity } from "./ui";
 import { bootScale, scaleChord, UI_SCALE_EVENT } from "./ui-scale";
+import { applyTheme, bootTheme } from "./theme";
 import { apps } from "./views/apps";
 import { prefsView } from "./views/prefs";
 import { stack } from "./views/stack";
@@ -11,6 +12,7 @@ import { widgets } from "./views/widgets";
 import { windowsView } from "./views/windows";
 
 bootScale();
+bootTheme();
 const params = new URLSearchParams(location.search);
 const requested = params.get("view") as View | null;
 const view = (requested ?? "widgets") as View;
@@ -99,6 +101,7 @@ async function start() {
   const [snap, info, listing] = await Promise.all([call<Snapshot>("snapshot"), call<ShellInfo>("shell_info"), panelMode ? loadListing() : Promise.resolve(none)]);
   document.documentElement.dataset.glass = info.glass;
   document.documentElement.dataset.platform = snap.platform;
+  applyTheme(snap.prefs.theme, snap.prefs.accent);
   syncIdentity(snap);
 
   if (!requested) {
@@ -141,6 +144,7 @@ async function start() {
       try {
         const next = await call<Snapshot>("set_prefs", { prefs });
         ctx.snap = next;
+        applyTheme(next.prefs.theme, next.prefs.accent);
       } catch (e) {
         toast(String(e));
       }
@@ -185,6 +189,7 @@ async function start() {
 
   await on<Snapshot>("state", (next) => {
     ctx.snap = next;
+    applyTheme(next.prefs.theme, next.prefs.accent);
     for (const { module } of panes.values()) module.update(next);
     syncIdentity(next);
     ctx.ext?.observe(next);

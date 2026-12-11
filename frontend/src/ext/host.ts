@@ -1,6 +1,7 @@
 import { call, native, on, type Prefs, type Snapshot, type Tile, type View, VIEWS } from "../bridge";
 import { ERR, ExtensionHost, HostError, type ExtensionRecord, type Frame, type Theme } from "./host-bridge";
 import { buildSheet, confirmCard, consentCard, dialogCard, type Sheet } from "./sheet";
+import { THEME_EVENT } from "../theme";
 
 export type ExtState = "ready" | "needs-permission" | "refused";
 
@@ -88,7 +89,7 @@ function theme(): Theme {
   const s = getComputedStyle(document.documentElement);
   const v = (n: string) => s.getPropertyValue(n).trim();
   return {
-    mode: matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark",
+    mode: (document.documentElement.dataset.tone ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "light" ? "light" : "dark",
     tokens: {
       "--bg": v("--ground"),
       "--panel": v("--pane"),
@@ -419,6 +420,7 @@ export function createExtensions(layer: HTMLElement, deps: ExtDeps, first: Listi
       .catch(() => undefined);
   });
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => host.setTheme(theme()));
+  document.addEventListener(THEME_EVENT, () => host.setTheme(theme()));
 
   function panelDef(id: string, panel: string) {
     const ext = get(id);

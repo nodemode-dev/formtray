@@ -190,6 +190,10 @@ cli/
 - kind: warning-context
 - logged: v0.8.0 · 2026-10-21
 - The folder follows the rename to FormTray: `formtray` on Linux, `ai.nodemode.formtray` elsewhere. Prefs saved under the folders of earlier names (before v0.8.0) are not carried over; move prefs.json and usage.json across by hand to keep a board.
+- refers-to: Prefs :: theme, accent, earlier_theme, DEFAULT_THEME, DEFAULT_ACCENT, EARLIER_THEME
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- The family themes (frontend HASHOUT_LOG, #themes) are saved in prefs.json, not in each window's storage, so the panel, Settings and the CLI read one choice and every window gets it with the `state` broadcast. A new person (no prefs.json, or one that does not parse) gets `Prefs::default`: theme `form-dark`, accent `#e08bd8` (FormTray's hue in FormPortal's app-hues.json). A prefs.json written before 0.20.0 has neither field: the theme field's own serde default `earlier_theme` gives `system` and the accent's gives an empty string, so a person who already used FormTray keeps exactly the look they had (light or dark with the system, no accent) until they pick a theme. That is why the field defaults differ from `Prefs::default`; a container-level default alone would have moved existing people to FORM-DARK. No layout bump: nothing saved is rewritten.
 
 ## src/hotkeys.rs {#hotkeys}
 
