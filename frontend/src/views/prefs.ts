@@ -328,6 +328,20 @@ export function prefsView(): ViewModule {
       const demoNote = el("p", "pf-hint", "Each demo opens in its own window on sample apps. Nothing is launched, and your apps and settings are not changed. Close the window to leave it.");
 
       keys = el("div", "pf-keys");
+      const brand = el("div", "pf-brand");
+      const mark = el("span", "app-icon pf-brand-icon");
+      for (const [src, tone] of [["/apps/formtray.webp", "ai-dark"], ["/apps/formtray-light.webp", "ai-light"]]) {
+        const img = el("img", tone);
+        img.alt = "";
+        img.width = 28;
+        img.height = 28;
+        img.draggable = false;
+        img.src = src;
+        mark.append(img);
+      }
+      const by = el("span", "pf-brand-by", "by nodemode.ai");
+      by.translate = false;
+      brand.append(mark, el("strong", "", "FormTray"), by);
       about = el("p", "pf-hint");
       const credit = el("p", "pf-hint", "Copyright 2026 NodeAgentc, Inc. Apache License 2.0; the LICENSE and THIRD-PARTY-NOTICES.txt files are beside the app.");
       credit.translate = false;
@@ -340,7 +354,7 @@ export function prefsView(): ViewModule {
         section("Apps", list),
         section("Where to look", locations, rescan),
         section("Hotkeys", keys),
-        section("About", about, credit, noticesPanel(), updates),
+        section("About", brand, about, credit, noticesPanel(), updates),
       );
       root.append(head, body);
       window.addEventListener("keydown", onCapture, true);
