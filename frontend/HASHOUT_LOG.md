@@ -2,8 +2,8 @@
 
 Living log of comment content and rationale for the interface. Source stays comment-free; read this first, then edit surgically.
 
-Current build version: v0.19.0
-Last updated: 2026-12-03 · v0.19.0, an extension that runs app.quit asks the person first (Not Now fails with -32002) and asks one quit question at a time (-32004); the `apps` permission for the action commands of app.run; Settings > About shows the third-party notices (views/notices.ts); 2026-11-10 · v0.16.2 the Switcher works again after a failed open; leaving Settings ends a hotkey recording and restores the hotkeys; 2026-11-09 · v0.16.0 the Demos section in Settings and the demo pages in the bundle (vite-demos.ts); 2026-11-03 · v0.9.9 Copyright 2026 NodeAgentc, Inc. and the licence in Settings, About; 2026-10-24 · by nodemode.ai in Settings, About; 2026-10-23 · Preferences' About line says Glass for the macOS 26 material; before it, checks only in the repository, releases through formcompiler, formsculpt fallback icon
+Current build version: v0.20.0
+Last updated: 2026-12-11 · v0.20.0, the 26 family themes and the accent (Settings > Appearance), the interface size (Settings, Ctrl or Cmd with + - 0), the applications menu notice and switch for the AppImage, the About header; 2026-12-03 · v0.19.0, an extension that runs app.quit asks the person first (Not Now fails with -32002) and asks one quit question at a time (-32004); the `apps` permission for the action commands of app.run; Settings > About shows the third-party notices (views/notices.ts); 2026-11-10 · v0.16.2 the Switcher works again after a failed open; leaving Settings ends a hotkey recording and restores the hotkeys; 2026-11-09 · v0.16.0 the Demos section in Settings and the demo pages in the bundle (vite-demos.ts); 2026-11-03 · v0.9.9 Copyright 2026 NodeAgentc, Inc. and the licence in Settings, About; 2026-10-24 · by nodemode.ai in Settings, About; 2026-10-23 · Preferences' About line says Glass for the macOS 26 material; before it, checks only in the repository, releases through formcompiler, formsculpt fallback icon
 
 ---
 
@@ -208,3 +208,46 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - refers-to: bridge.ts :: open_demo in the preview branch; demo/src/bridge.ts :: open_demo
 - kind: decision
 - The browser preview opens `/demos/{id}.html` in a new tab. The browser demos mount the same Settings view, so their bridge answers `open_demo` by following the page's own demo link (`.demo-links a[data-demo]`), which is right on file://, in the repository and in the app's copies.
+
+## Applications menu entry (AppImage) 2026-12-11 {#menu-entry}
+
+- refers-to: src/main.ts :: toast (action), menuEntryNotice, the first view:placed; src/views/prefs.ts :: menuField; bridge.ts :: DesktopEntryStatus and the preview answer; styles/app.css :: .toast.has-action, .toast-action
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- The shell writes the AppImage's applications menu entry at start (src-tauri HASHOUT_LOG, #menu-entry) and remembers the outcome. The panel asks `desktop_entry_status` once, on its first `view:placed`, because the panel window is built hidden and a notice raised at page load would time out before anyone sees it; Settings never asks for the notice. When the outcome is `added` it shows one notice through the app's own toast, which now takes an optional action: the button is appended to the toast node, the toast gets `has-action` (pointer events on, a 14 px radius for two lines) and stays 15 s instead of 3.2 s. Remove calls `desktop_entry_set {on: false}`. The toast is fixed and already reserved on the z-toast layer, so nothing moves under it.
+- Settings > General gets the switch "Add to the applications menu (AppImage)", built hidden and shown only when the status says `appimage`; the Settings window is hidden while the answer arrives, so no row appears under the person's eyes. The switch shows the answer of `desktop_entry_set`, not the click. The browser preview answers `outcome: none, appimage: false`.
+
+## Interface size 2026-12-11 {#ui-scale}
+
+- refers-to: src/ui-scale.ts, src/main.ts :: bootScale
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- `ui-scale.ts` is the family file as it is (its single quotes included, so it stays byte for byte the family's). In the app the shell sets the page zoom before the page paints (src-tauri HASHOUT_LOG, #ui-scale) and `bootScale` does nothing; in the browser preview `bootScale`, the first statement of main.ts, sets CSS zoom on the root from `formai.uiScale` in localStorage.
+- refers-to: src/views/prefs.ts :: sizePreset, sizeCustom, showScale, shown; src/main.ts :: scaleChord in the keydown handler, the UI_SCALE_EVENT listener; styles/app.css :: .pf-size, .pf-number, .pf-unit
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- Settings > General has "Interface size": a select with the family presets (75, 90, 100, 110, 125, 150%) and Custom, and beside it a number field (50 to 200, step 5) that always shows the current percent, so no control appears or disappears when Custom is picked; Custom only moves the focus to the field. `showScale` writes only the select value and the field text that changed and leaves the field alone while it has the focus. The controls read the shell's value with `syncScale` on mount and each time Settings is shown, because the tray menu can change the scale while Settings is closed.
+- Ctrl or Cmd with `+` (or `=`), `-` and `0` go through `scaleChord` in the window's keydown handler, after the view's own keys; none of the views use those chords (the Apps search takes plain letters only, and Windows uses Cmd or Ctrl+Q), and a hotkey being recorded in Settings still catches every key first. After any change the window asks the shell to show itself again (`show` with the active view, or `prefs`), which resizes the fixed panel or Settings window to the new scale (src-tauri HASHOUT_LOG, #ui-scale).
+- Checked in the browser preview at 75% and 150% (Settings, Widgets, Apps): no clipped or overlapping element; the panels scale as a whole.
+
+## Themes and accent 2026-12-11 {#themes}
+
+- refers-to: src/family-themes.ts, src/theme.ts, src/main.ts :: bootTheme, applyTheme on start, on state and after savePrefs; src/views/prefs.ts :: the Appearance section; src/ext/host.ts :: theme(), THEME_EVENT; styles/app.css :: data-tone icon rules, html[data-form-theme] accent rules, .pf-theme, .pf-color; demo/src/engine.ts
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- FormTray had no themes: tokens.css follows the system's light or dark. It now offers exactly the 26 family themes, all of `family-themes.ts` (copied whole from the family reference; FormTray has no themes of its own to keep), six of them light, FORM-DARK and AMOLED Black among them. `theme.ts` maps a family theme onto FormTray's tokens: ground, pane and float from the three backgrounds, ink, ink-soft and ink-faint from the three text colours, edge and edge-strong from the two borders, focus from the main text, and control, select, sheen and shadow from the theme's tone. The panels sit on native glass (Liquid Glass, vibrancy, acrylic) that follows the system, not the theme, so a themed panel's glass fill is the theme's panel colour at 86% (96% for the solid CSS panel), enough that a dark theme stays readable on a light system's glass; FORM-DARK and AMOLED Black use `#000000` for both, true black everywhere. Values are written to the root's inline style only when they differ, so a broadcast that changes nothing touches nothing.
+- `system` (core HASHOUT_LOG, #prefs) is the look of 0.19 and earlier: no inline tokens, no `data-form-theme`, tokens.css and its media query as before. Settings lists it as "Light or dark with the system (earlier look)" only while it is the saved choice (the option is hidden otherwise), so a person who never chose keeps it, and the picker otherwise offers the 26.
+- The accent is used where a selection should read as chosen: checked switches and the selected category pill in Apps. `--accent-ink` (`accentInk` of the family file, black or white by contrast) is the switch knob and the pill text. Both rules are under `html[data-form-theme]`, so the earlier look keeps its green switches and grey pill. An empty saved accent means FormTray's hue under a family theme. The accent control saves only when it changes, so other settings never write an accent the person did not pick; Default sets FormTray's hue.
+- Light and dark app icons followed `prefers-color-scheme`; they now follow `data-tone` (light or dark from the theme) and fall back to the media query only for the earlier look. The extension host reports `mode` from `data-tone` the same way and sends the theme again on `formtray:theme`, which `applyTheme` raises when a token changed.
+- No flash: the panel and Settings windows are built hidden, `bootTheme` (main.ts, before anything is built) applies the last choice from `formtray.theme` in localStorage, and the snapshot then applies the saved one. The three browser demos keep their own Dark and Light stage switch (`data-theme` on the root, demo.css), which is why FormTray's own attribute is `data-form-theme`: the demos' `data-theme="dark"` must not switch on the accent rules. The demo engine keeps `theme` and `accent` in its prefs, so the overview demo's Settings saves the choice and its exported prefs.json carries it to the app, but the demo pages do not apply family themes over their stage switch.
+
+## About and the home header 2026-12-11 {#about}
+
+- refers-to: src/views/prefs.ts :: brand (the About section); styles/app.css :: .pf-brand, .pf-brand-icon, .pf-brand-by
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- The family gives every app with a home screen FormDeck's side panel header (app icon, name, "by nodemode.ai"). FormTray has no home or start screen: its views are the panel's Switcher, Stack, Apps, Windows and Widgets, and Settings is the only page of its own. So the header goes where FormTray's About is, at the top of Settings > About: the FormTray icon from the app's own pack (dark and light files in a fixed 28 px box, switched by the theme's tone like every app icon, so nothing moves while they decode), the name, and "by nodemode.ai" (`translate = false`), which the 2026-11-03 credit line had replaced. The version line under it is unchanged: `FormTray <version>` from `shell_info`, the shell's package version, which the release bump sets.
+- refers-to: src/theme.ts :: applyTheme (data-form-theme); styles/app.css :: the accent rules; src/views/prefs.ts :: the desktop_entry_status answer; demo/src/main.ts
+- kind: fix
+- logged: v0.20.0 · 2026-12-11
+- Found while rebuilding the demos: the first cut wrote the theme id to `data-theme`, which the three demos already use for their stage's Dark and Light switch, so the demos' `data-theme="dark"` switched on the accent rules with no accent set (switches lost their colour) and the overview demo's theme fought its own switch. The attribute is now `data-form-theme` and the overview demo no longer applies the app theme. The demos' bridges answer commands they do not know with nothing, so Settings' `desktop_entry_status` answer is checked before it is read (it threw "Cannot read properties of undefined (reading 'enabled')" on every demo page).

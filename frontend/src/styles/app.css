@@ -121,13 +121,21 @@ html[data-native="false"][data-view="prefs"] .panel { width: 640px; height: 600p
 }
 
 @media (prefers-color-scheme: light) {
-  .app-icon img.ai-dark {
+  html:not([data-tone]) .app-icon img.ai-dark {
     display: none;
   }
 
-  .app-icon img.ai-light {
+  html:not([data-tone]) .app-icon img.ai-light {
     display: block;
   }
+}
+
+html[data-tone="light"] .app-icon img.ai-dark {
+  display: none;
+}
+
+html[data-tone="light"] .app-icon img.ai-light {
+  display: block;
 }
 
 .app-icon-s { width: var(--icon-s); height: var(--icon-s); }
@@ -1133,6 +1141,26 @@ html[data-native="false"][data-view="prefs"] .panel { width: 640px; height: 600p
   font-size: var(--fs-s);
 }
 
+.pf-size {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pf-number {
+  width: 64px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  padding: 6px 8px;
+  text-align: right;
+}
+
+.pf-unit {
+  color: var(--ink-soft);
+}
+
 .pf-select,
 .pf-text {
   border: 0;
@@ -1325,6 +1353,54 @@ html[data-native="false"][data-view="prefs"] .panel { width: 640px; height: 600p
   transform: translateX(16px);
 }
 
+html[data-form-theme] .switch:checked {
+  background: var(--accent);
+}
+
+html[data-form-theme] .switch:checked::after {
+  background: var(--accent-ink);
+}
+
+html[data-form-theme] .pill[aria-selected="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.pf-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  font-size: var(--fs-l);
+}
+
+.pf-brand-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.pf-brand-by {
+  color: var(--ink-faint);
+  font-size: var(--fs-s);
+}
+
+.pf-theme {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pf-color {
+  width: 36px;
+  height: 28px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
 /* toast */
 .toast {
   position: fixed;
@@ -1345,6 +1421,22 @@ html[data-native="false"][data-view="prefs"] .panel { width: 640px; height: 600p
 .toast.is-on {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: max-content;
+  border-radius: var(--radius-m);
+}
+
+.toast.has-action.is-on {
+  pointer-events: auto;
+}
+
+.toast-action {
+  flex: none;
 }
 
 /* extensions: the panel sheet, consent and dialog cards, docked tiles, commands in Apps */

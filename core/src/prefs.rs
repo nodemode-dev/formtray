@@ -45,7 +45,15 @@ pub struct Prefs {
     pub locations: Vec<PathBuf>,
     pub widgets: Vec<Tile>,
     pub hotkeys: HashMap<String, String>,
+    #[serde(default = "Prefs::earlier_theme")]
+    pub theme: String,
+    #[serde(default)]
+    pub accent: String,
 }
+
+pub const DEFAULT_THEME: &str = "form-dark";
+pub const DEFAULT_ACCENT: &str = "#e08bd8";
+pub const EARLIER_THEME: &str = "system";
 
 impl Default for Prefs {
     fn default() -> Self {
@@ -59,6 +67,8 @@ impl Default for Prefs {
             locations: Vec::new(),
             widgets: board.iter().enumerate().map(|(i, a)| Tile::app(a, if i < 2 { "l" } else { "m" })).collect(),
             hotkeys: HashMap::new(),
+            theme: DEFAULT_THEME.to_string(),
+            accent: DEFAULT_ACCENT.to_string(),
         }
     }
 }
@@ -112,6 +122,9 @@ fn write<T: Serialize>(name: &str, value: &T) -> std::io::Result<()> {
 }
 
 impl Prefs {
+    fn earlier_theme() -> String {
+        EARLIER_THEME.to_string()
+    }
     pub fn load() -> Prefs {
         let mut prefs: Prefs = read("prefs.json");
         if !VIEWS.contains(&prefs.default_view.as_str()) {

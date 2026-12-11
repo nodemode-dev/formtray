@@ -1,6 +1,8 @@
-import { call, native, on, VIEWS, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
+import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
 import { createExtensions, loadListing, type Listing } from "./ext/host";
 import { syncIdentity } from "./ui";
+import { bootScale, scaleChord, UI_SCALE_EVENT } from "./ui-scale";
+import { applyTheme, bootTheme } from "./theme";
 import { apps } from "./views/apps";
 import { prefsView } from "./views/prefs";
 import { stack } from "./views/stack";
@@ -9,6 +11,8 @@ import type { Ctx, ViewModule } from "./views/types";
 import { widgets } from "./views/widgets";
 import { windowsView } from "./views/windows";
 
+bootScale();
+bootTheme();
 const params = new URLSearchParams(location.search);
 const requested = params.get("view") as View | null;
 const view = (requested ?? "widgets") as View;
@@ -62,11 +66,34 @@ function activate(next: View, reason: string) {
 let onView: (v: View) => void = () => undefined;
 
 let toastTimer = 0;
-function toast(message: string) {
+function toast(message: string, action?: { label: string; run(): void }) {
   toastBox.textContent = message;
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn toast-action";
+    button.textContent = action.label;
+    button.addEventListener("click", () => {
+      toastBox.classList.remove("is-on");
+      action.run();
+    });
+    toastBox.append(button);
+  }
+  toastBox.classList.toggle("has-action", Boolean(action));
   toastBox.classList.add("is-on");
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toastBox.classList.remove("is-on"), 3200);
+  toastTimer = window.setTimeout(() => toastBox.classList.remove("is-on"), action ? 15000 : 3200);
+}
+
+async function menuEntryNotice() {
+  const entry = await call<DesktopEntryStatus>("desktop_entry_status").catch(() => null);
+  if (entry?.outcome !== "added") return;
+  toast("FormTray was added to your applications menu. You can remove it now or turn this off at any time in Settings.", {
+    label: "Remove",
+    run: () => {
+      call("desktop_entry_set", { on: false }).catch((e) => toast(String(e)));
+    },
+  });
 }
 
 async function start() {
@@ -74,6 +101,7 @@ async function start() {
   const [snap, info, listing] = await Promise.all([call<Snapshot>("snapshot"), call<ShellInfo>("shell_info"), panelMode ? loadListing() : Promise.resolve(none)]);
   document.documentElement.dataset.glass = info.glass;
   document.documentElement.dataset.platform = snap.platform;
+  applyTheme(snap.prefs.theme, snap.prefs.accent);
   syncIdentity(snap);
 
   if (!requested) {
@@ -116,6 +144,7 @@ async function start() {
       try {
         const next = await call<Snapshot>("set_prefs", { prefs });
         ctx.snap = next;
+        applyTheme(next.prefs.theme, next.prefs.accent);
       } catch (e) {
         toast(String(e));
       }
@@ -160,6 +189,7 @@ async function start() {
 
   await on<Snapshot>("state", (next) => {
     ctx.snap = next;
+    applyTheme(next.prefs.theme, next.prefs.accent);
     for (const { module } of panes.values()) module.update(next);
     syncIdentity(next);
     ctx.ext?.observe(next);
@@ -171,7 +201,13 @@ async function start() {
     activate(p.view, p.reason);
     afterPaint(() => call("settle", { view: p.view }));
   });
-  await on<string>("view:placed", () => afterPaint(() => afterPaint(() => document.documentElement.classList.remove("is-moving"))));
+  let entryAsked = !panelMode;
+  await on<string>("view:placed", () => {
+    afterPaint(() => afterPaint(() => document.documentElement.classList.remove("is-moving")));
+    if (entryAsked) return;
+    entryAsked = true;
+    void menuEntryNotice();
+  });
   if (native && panelMode && requested) {
     const now = await call<View | null>("current_view");
     if (now && now !== active) activate(now, "launch");
@@ -186,7 +222,9 @@ async function start() {
       return;
     }
     const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
-    if (e.key === "Escape") {
+    if (scaleChord(e)) {
+      e.preventDefault();
+    } else if (e.key === "Escape") {
       ctx.dismiss();
       e.preventDefault();
     } else if ((e.metaKey || e.ctrlKey) && e.key === ",") {
@@ -196,6 +234,10 @@ async function start() {
       ctx.go(VIEWS[Number(e.key) - 1]);
       e.preventDefault();
     }
+  });
+
+  document.addEventListener(UI_SCALE_EVENT, () => {
+    if (native) call("show", { view: panelMode ? active : "prefs" }).catch(() => undefined);
   });
 
   if (panelMode && snap.platform === "linux") {

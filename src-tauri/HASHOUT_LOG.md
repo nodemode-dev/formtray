@@ -2,8 +2,8 @@
 
 Living log of comment content and rationale for the Tauri shell. Source stays comment-free; read this first, then edit surgically.
 
-Current build version: v0.19.0
-Last updated: 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
+Current build version: v0.20.0
+Last updated: 2026-12-11 · v0.20.0, the AppImage uses the system's Wayland libraries and writes its applications menu entry, the interface size (page zoom, panel and Settings sizes follow it, Interface Size in the tray menu); 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
 
 ---
 
@@ -15,7 +15,8 @@ src-tauri/
 ├── capabilities/default.json  core plus hide and drag for panel and prefs
 ├── icons/                     app icon set, tray.png (macOS template), tray_light.png and tray_dark.png
 └── src/
-    ├── main.rs                calls formtray_shell::run
+    ├── main.rs                on Linux the system's Wayland libraries first, then formtray_shell::run
+    ├── system_wayland.rs      AppImage: start again with the system's libwayland in LD_PRELOAD
     ├── lib.rs                 state, commands, show and place, hotkeys, tray menu and refresh, appicon scheme, run loop
     ├── glass.rs               Liquid Glass, vibrancy, acrylic, css
     ├── keys.rs                is the Switcher's modifier still held
@@ -204,3 +205,30 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - kind: fix
 - logged: v0.16.2 · 2026-11-10
 - The shell keeps one Engine for its whole life and never re-read prefs.json or usage.json, so `formtray-cli hotkey ...` (or a hand edit) did nothing in the running app and was then overwritten by the app's next save (every widget drag or setting toggle), and CLI opens were lost from Recent and the Switcher order. Each poller tick (1 s with a panel or Settings visible, 3 s otherwise) now calls the engine's `reload_changed` (core HASHOUT_LOG, #reload); when it reports a change, the hotkeys are registered again, the state is broadcast and the tray menu rebuilt on the main thread. Not compiled here (the shell needs WebKit); the code follows the poller's existing `run_on_main_thread` refresh. Not run in the app.
+
+## Linux AppImage on Wayland 2026-12-11 {#wayland}
+
+- refers-to: src/system_wayland.rs, src/main.rs :: main
+- kind: fix
+- logged: v0.20.0 · 2026-12-11
+- The AppImage carries the build machine's libwayland-client, -cursor, -egl and -server, and on a newer system Mesa's EGL driver needs the newer libwayland-client, so WebKitGTK stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER". `system_wayland.rs` is the family file from FormVis 2.10.1 with the names changed: when APPDIR is set and the AppImage carries one of the four libraries, the program starts itself once more with the system's copies in LD_PRELOAD (the loader reads it only at start), and the web view's processes inherit it. `FORMTRAY_BUNDLED_WAYLAND=1` keeps the AppImage's own copies. It is called first in `main()`, before `formtray_shell::run` and so before `reveal::mark_launch`, because the restart replaces the process. The module lives in the binary crate (main.rs), not the library, as nothing else calls it. deb, rpm and Flatpak have no APPDIR and are not affected. Not run on a real Wayland desktop here; `cargo check -p formtray` compiles it on Linux.
+
+## Applications menu entry (AppImage) 2026-12-11 {#menu-entry}
+
+- refers-to: src/desktop_entry.rs, src/lib.rs :: DESKTOP, setup, desktop_entry_status, desktop_entry_set
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- `desktop_entry.rs` is the family file as it is. On Linux, setup manages `DesktopEntry` and runs `desktop_entry::sync` with `DESKTOP` (id `ai.nodemode.formtray`, the bundle identifier, so the icon name matches what the deb and rpm install; name FormTray; comment "One dock icon for every Form app", the catalogue summary; category Utility). It runs in setup, after main() has already done the Wayland restart. With no APPIMAGE it does nothing, so the deb and rpm keep their own entries. `desktop_entry_status` and `desktop_entry_set {on}` are Linux commands; elsewhere two stand-ins answer `{ outcome: none, appimage: false, enabled: false, path: "" }`. No capability entry is needed: build.rs has no app manifest, so the app's own commands are allowed as before. Not run from a real AppImage here.
+
+## Interface size 2026-12-11 {#ui-scale}
+
+- refers-to: src/ui_scale.rs, src/lib.rs :: on_page_load, invoke_handler (ui_scale_get, ui_scale_set), panel_size, fix_size, settle_view, open_prefs, place; capabilities/default.json
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- `ui_scale.rs` is the family file as it is: the scale is the web view's own page zoom (sharp text, the monitor's scaling still applies on top), saved as `ui-scale.json` in the config folder and set on every web view as its page loads, so a window never paints at the wrong size first. `on_page_load` applies it to every page except the splash, whose 360 x 200 card is drawn for one size and lives 2.6 s.
+- FormTray's panels are fixed-size windows (`resizable: false`, sized by `panel_size` per view), so a zoom alone would cut the views at 110% and over and leave empty glass under 100%. `panel_size` now multiplies the view's size by the saved scale, so the window grows with its content; `settle_view` already resizes when the wanted size differs from the last one, so a new scale takes effect at the next show (the window asks to be shown again after a change, frontend HASHOUT_LOG #ui-scale). The resize lines of `settle_view` became `fix_size` so `open_prefs` can size Settings the same way (640 x 600 times the scale) each time it opens. `place` keeps a panel's left and top edge inside the work area, because a 150% Apps panel (1380 x 990) is taller than a 1080-line screen's work area and used to start above it.
+- `core:webview:allow-set-webview-zoom` is listed for the three windows as the family asks; the shell sets the zoom from Rust, which needs no permission, and the two commands are the app's own (build.rs has no app manifest). Not run in a desktop build here.
+- refers-to: src/lib.rs :: tray_menu (Interface Size submenu), build_tray on_menu_event zoom-in, zoom-out, zoom-reset, refit
+- kind: decision
+- logged: v0.20.0 · 2026-12-11
+- The tray menu is FormTray's only menu, so Zoom In, Zoom Out and Actual Size are an Interface Size submenu after Demos (the family puts them in a View menu). They step the saved scale by 0.1 (rounded to hundredths, clamped by `ui_scale_set`) or set 1, then `refit` sizes a visible Settings window again and tells it to re-read the value (`view:shown`), and shows the panel's current view again so `settle_view` resizes it. The menu items carry no accelerator: tray menu accelerators are not global, and the windows handle Ctrl or Cmd with `+`, `-` and `0` themselves.

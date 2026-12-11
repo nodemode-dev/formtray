@@ -33,7 +33,7 @@ export function snap(apps: AppState[]): Snapshot {
       { id: 'write', name: 'Write' },
     ],
     apps,
-    prefs: { default_view: 'widgets', open_at_login: false, hidden: [], pinned: [], locations: [], widgets: [], hotkeys: {} },
+    prefs: { default_view: 'widgets', open_at_login: false, hidden: [], pinned: [], locations: [], widgets: [], hotkeys: {}, theme: 'form-dark', accent: '#e08bd8' },
     hotkeys: {},
     platform: 'macos',
     portal: false,

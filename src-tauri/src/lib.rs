@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod extensions;
 mod glass;
 mod keys;
@@ -5,6 +7,7 @@ mod menu_icons;
 mod notices;
 mod reveal;
 mod theme;
+mod ui_scale;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,6 +27,13 @@ const PANEL: &str = "panel";
 const BACKGROUND_FLAG: &str = "--background";
 const DEMO_WINDOW: &str = "demo-";
 const DEMOS: &[(&str, &str)] = &[("overview", "Overview"), ("switcher", "Switcher and hotkeys"), ("widgets", "Widgets and layout")];
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.formtray",
+    name: "FormTray",
+    comment: "One dock icon for every Form app",
+    categories: "Utility;",
+};
 
 #[derive(Clone, Serialize)]
 struct HotkeyIssue {
@@ -86,13 +96,14 @@ fn place(app: &AppHandle, window: &WebviewWindow, view: &str, logical: (f64, f64
         let cx = cursor.map(|c| c.x as i32).unwrap_or(ax + aw / 2);
         ((cx - w / 2).clamp(ax + gap, ax + aw - w - gap), ay + ah - h - gap)
     } else {
-        (ax + (aw - w) / 2, ay + (ah - h) / 2 - ah / 12)
+        ((ax + (aw - w) / 2).max(ax), (ay + (ah - h) / 2 - ah / 12).max(ay))
     };
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
 fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
-    match view {
+    let scale = ui_scale::saved(app);
+    let (w, h) = match view {
         "switcher" => {
             let count = with_engine(app, |e| {
                 let s = e.snapshot();
@@ -103,7 +114,18 @@ fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
         }
         "stack" => (420.0, 452.0),
         _ => (920.0, 660.0),
-    }
+    };
+    (w * scale, h * scale)
+}
+
+fn fix_size(window: &WebviewWindow, logical: (f64, f64)) {
+    let size = LogicalSize::new(logical.0, logical.1);
+    let _ = window.set_resizable(true);
+    let _ = window.set_min_size(None::<LogicalSize<f64>>);
+    let _ = window.set_max_size(None::<LogicalSize<f64>>);
+    let _ = window.set_size(size);
+    let _ = window.set_min_size(Some(size));
+    let _ = window.set_max_size(Some(size));
 }
 
 #[cfg(target_os = "linux")]
@@ -178,13 +200,7 @@ fn settle_view(app: &AppHandle, view: &str) {
     let Some(window) = panel(app, PANEL) else { return };
     let logical = panel_size(app, view);
     if *shell.size.lock().unwrap() != logical {
-        let size = LogicalSize::new(logical.0, logical.1);
-        let _ = window.set_resizable(true);
-        let _ = window.set_min_size(None::<LogicalSize<f64>>);
-        let _ = window.set_max_size(None::<LogicalSize<f64>>);
-        let _ = window.set_size(size);
-        let _ = window.set_min_size(Some(size));
-        let _ = window.set_max_size(Some(size));
+        fix_size(&window, logical);
         *shell.size.lock().unwrap() = logical;
     }
     place(app, &window, view, logical);
@@ -258,7 +274,8 @@ fn register_hotkeys(app: &AppHandle) {
 fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
     let action = app.state::<Shell>().chords.lock().unwrap().get(&shortcut.id()).cloned();
     let Some(action) = action else { return };
-    let shown = app.state::<Shell>().shown.lock().unwrap().clone();    match action.as_str() {
+    let shown = app.state::<Shell>().shown.lock().unwrap().clone();
+    match action.as_str() {
         "switcher" | "switcher-back" => {
             let step: i32 = if action == "switcher" { 1 } else { -1 };
             if shown.as_deref() == Some("switcher") {
@@ -288,9 +305,24 @@ fn open_prefs(app: &AppHandle) {
     if let Some(w) = panel(app, "prefs") {
         broadcast(app);
         let _ = app.emit_to("prefs", "view:shown", "menu");
+        let scale = ui_scale::saved(app);
+        fix_size(&w, (640.0 * scale, 600.0 * scale));
         let _ = w.center();
         let _ = w.show();
         raise(&w);
+    }
+}
+
+fn refit(app: &AppHandle) {
+    if let Some(w) = panel(app, "prefs").filter(|w| w.is_visible().unwrap_or(false)) {
+        let scale = ui_scale::saved(app);
+        fix_size(&w, (640.0 * scale, 600.0 * scale));
+        let _ = w.center();
+        let _ = app.emit_to("prefs", "view:shown", "menu");
+    }
+    let shown = app.state::<Shell>().shown.lock().unwrap().clone();
+    if let Some(view) = shown {
+        show_view(app, &view, "switch");
     }
 }
 
@@ -374,6 +406,10 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         .collect::<tauri::Result<_>>()?;
     let demo_refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = demo_items.iter().map(|i| i as &dyn tauri::menu::IsMenuItem<tauri::Wry>).collect();
     let demos = Submenu::with_id_and_items(app, "demo-menu", "Demos", true, &demo_refs)?;
+    let zoom_in = MenuItem::with_id(app, "zoom-in", "Zoom In", true, None::<&str>)?;
+    let zoom_out = MenuItem::with_id(app, "zoom-out", "Zoom Out", true, None::<&str>)?;
+    let zoom_reset = MenuItem::with_id(app, "zoom-reset", "Actual Size", true, None::<&str>)?;
+    let size = Submenu::with_id_and_items(app, "size-menu", "Interface Size", true, &[&zoom_in, &zoom_out, &zoom_reset])?;
     let updates = MenuItem::with_id(app, "updates", "Check for Updates...", true, None::<&str>)?;
     let prefs = MenuItem::with_id(app, "prefs", "Settings...", true, Some("CmdOrCtrl+,"))?;
     let login = CheckMenuItem::with_id(app, "login", "Open at Login", true, login_on, None::<&str>)?;
@@ -395,7 +431,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         refs.push(&sep0);
     }
     refs.extend(items.iter().map(|i| i as &dyn tauri::menu::IsMenuItem<tauri::Wry>));
-    refs.extend([&sep1 as &dyn tauri::menu::IsMenuItem<tauri::Wry>, &ext_menu, &demos, &updates, &rescan, &prefs, &login, &sep2, &quit]);
+    refs.extend([&sep1 as &dyn tauri::menu::IsMenuItem<tauri::Wry>, &ext_menu, &demos, &size, &updates, &rescan, &prefs, &login, &sep2, &quit]);
     Menu::with_items(app, &refs)
 }
 
@@ -477,6 +513,20 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 broadcast(app);
             }
             "quit" => app.exit(0),
+            "zoom-in" | "zoom-out" | "zoom-reset" => {
+                let now = ui_scale::saved(app);
+                let next = match event.id().as_ref() {
+                    "zoom-in" => now + 0.1,
+                    "zoom-out" => now - 0.1,
+                    _ => 1.0,
+                };
+                match ui_scale::ui_scale_set(app.clone(), (next * 100.0).round() / 100.0) {
+                    Ok(_) => refit(app),
+                    Err(e) => {
+                        let _ = app.emit("notice", e);
+                    }
+                }
+            }
             other => {
                 if extensions::on_menu(app, other) {
                     return;
@@ -633,6 +683,32 @@ fn rescan(app: AppHandle) {
     refresh_tray(&app);
 }
 
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>, on: bool) -> Result<desktop_entry::Status, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)?;
+    Ok(desktop_entry::status(&app, &state, &DESKTOP))
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    desktop_entry_status()
+}
+
 pub fn run() {
     reveal::mark_launch();
     let app = tauri::Builder::default()
@@ -668,6 +744,10 @@ pub fn run() {
             set_hotkey,
             open_demo,
             pause_hotkeys,
+            desktop_entry_status,
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set,
             notices::notices,
             reveal::app_ready,
             extensions::extensions,
@@ -676,6 +756,11 @@ pub fn run() {
             extensions::extension_answer,
             extensions::extensions_manage
         ])
+        .on_page_load(|webview, _payload| {
+            if webview.label() != "splash" {
+                ui_scale::apply(webview);
+            }
+        })
         .on_window_event(|window, event| match event {
             WindowEvent::Focused(false) if window.label() == PANEL => {
                 let app = window.app_handle().clone();
@@ -700,6 +785,11 @@ pub fn run() {
         })
         .setup(|app| {
             let handle = app.handle().clone();
+            #[cfg(target_os = "linux")]
+            {
+                app.manage(desktop_entry::DesktopEntry::default());
+                desktop_entry::sync(&handle, &DESKTOP);
+            }
             let mut mode = "css";
             for label in [PANEL, "prefs"].iter() {
                 if let Some(w) = panel(&handle, label) {

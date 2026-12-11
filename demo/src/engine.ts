@@ -230,6 +230,8 @@ export function defaultPrefs(): Prefs {
     locations: [],
     widgets: board.map((app, i): Tile => ({ kind: "app", id: app, app, name: "", apps: [], size: i < 2 ? "l" : "m" })),
     hotkeys: {},
+    theme: "form-dark",
+    accent: "#e08bd8",
   };
 }
 
@@ -350,6 +352,8 @@ export class Engine {
       locations: strings(r.locations, base.locations),
       widgets,
       hotkeys,
+      theme: typeof r.theme === "string" ? r.theme : "system",
+      accent: typeof r.accent === "string" ? r.accent : "",
     };
   }
 
