@@ -1,5 +1,9 @@
+import { registerCommands, syncAppCommands } from "./app-commands";
 import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
+import { onShortcut } from "./commands";
 import { createExtensions, loadListing, type Listing } from "./ext/host";
+import { chromeKind } from "./platform";
+import { windowChrome } from "./titlebar";
 import { syncIdentity } from "./ui";
 import { bootScale, scaleChord, UI_SCALE_EVENT } from "./ui-scale";
 import { applyTheme, bootTheme } from "./theme";
@@ -185,11 +189,18 @@ async function start() {
     onView = (v) => ctx.ext?.viewChanged(v);
   }
 
+  if (panelMode) {
+    registerCommands(ctx, false);
+    const chrome = windowChrome("FormTray", () => ctx.dismiss(), false);
+    if (chrome) root.prepend(chrome);
+  }
+
   for (const { module, pane } of panes.values()) module.mount(pane, ctx);
 
   await on<Snapshot>("state", (next) => {
     ctx.snap = next;
     applyTheme(next.prefs.theme, next.prefs.accent);
+    if (panelMode) syncAppCommands(next, ctx);
     for (const { module } of panes.values()) module.update(next);
     syncIdentity(next);
     ctx.ext?.observe(next);
@@ -216,8 +227,13 @@ async function start() {
   await on<null>("switcher:commit", () => panes.get("switcher")?.module.commit?.());
   await on<string>("notice", (message) => toast(message));
 
+  const menus = chromeKind() !== "mac" && chromeKind() !== "none";
   window.addEventListener("keydown", (e) => {
     if (current().key?.(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (menus && onShortcut(e, (s) => !/^Mod\+(Z|Shift\+Z|X|C|V|A|=|-|0|,)$/.test(s))) {
       e.preventDefault();
       return;
     }

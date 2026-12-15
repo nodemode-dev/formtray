@@ -52,7 +52,7 @@ export interface Snapshot {
   apps: AppState[];
   prefs: Prefs;
   hotkeys: Record<string, string>;
-  platform: "macos" | "windows" | "linux";
+  platform: "macos" | "windows" | "linux" | "android";
   portal: boolean;
   updates: PortalUpdate[];
   last_view: string;
@@ -77,8 +77,15 @@ interface TauriGlobal {
   event: { listen<T>(name: string, cb: (e: { payload: T }) => void): Promise<() => void> };
 }
 
-const tauri = (window as unknown as { __TAURI__?: TauriGlobal }).__TAURI__;
+const host = window as unknown as { __TAURI__?: TauriGlobal; __FORMTRAY_ANDROID__?: TauriGlobal };
+const tauri = host.__TAURI__ ?? host.__FORMTRAY_ANDROID__;
 export const native = Boolean(tauri);
+
+export const PREVIEW_ENGINE = "The browser preview has no engine: open the FormTray app for this.";
+
+export function engine<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+  return call<T>("engine", { cmd, args });
+}
 
 let preview: Snapshot | null = null;
 const previewListeners = new Map<string, ((payload: unknown) => void)[]>();
@@ -117,6 +124,7 @@ async function previewSnapshot(): Promise<Snapshot> {
 
 export async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   if (tauri) return tauri.core.invoke<T>(cmd, args);
+  if (cmd === "engine") throw PREVIEW_ENGINE;
   if (cmd === "snapshot") return (await previewSnapshot()) as T;
   if (cmd === "shell_info") return { glass: "css", issues: [], wayland: false, version: "preview" } as T;
   if (cmd === "desktop_entry_status" || cmd === "desktop_entry_set") return { outcome: "none", appimage: false, enabled: false, path: "" } as T;
