@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "formtray"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "formtray-core",
  "gdkx11",
@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "formtray-android"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "formtray-core",
  "jni",
@@ -1200,7 +1200,7 @@ dependencies = [
 
 [[package]]
 name = "formtray-cli"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "formtray-core",
  "serde_json",
@@ -1208,7 +1208,7 @@ dependencies = [
 
 [[package]]
 name = "formtray-core"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "aes-gcm",
  "dirs 6.0.0",
