@@ -1,3 +1,4 @@
+import "./android-host";
 import { registerCommands, syncAppCommands } from "./app-commands";
 import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
 import { onShortcut } from "./commands";

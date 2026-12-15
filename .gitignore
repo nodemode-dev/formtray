@@ -5,4 +5,5 @@ src-tauri/gen/
 .DS_Store
 .env
 build_app.log
+release-dist/
 __pycache__/

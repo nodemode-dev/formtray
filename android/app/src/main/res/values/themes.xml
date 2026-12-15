@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="formtray_background">#0A0A0A</color>
+    <color name="formtray_accent">#E08BD8</color>
+
+    <style name="Theme.Formtray" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/formtray_background</item>
+        <item name="android:statusBarColor">@color/formtray_background</item>
+        <item name="android:navigationBarColor">@color/formtray_background</item>
+        <item name="colorPrimary">@color/formtray_background</item>
+        <item name="colorAccent">@color/formtray_accent</item>
+    </style>
+
+    <style name="Theme.Formtray.Open" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>
