@@ -343,3 +343,27 @@ cli/
 - The launcher's test branch comes before the cli branch and before the cargo and node_modules checks of the main flow, so the unit layer runs on a machine without Rust. `formtray.bat` hands over to `formtray_test.bat` without `call`, so control does not return and the exit code is the helper's; it passes `%*`, which still starts with `test`, and the helper drops a first argument equal to `test`. CRLF kept in `formtray.bat`. TRACED only for cmd: not run on Windows.
 - The CI job `test` installs the interface with `npm ci` and runs the two layers as two named steps, so the failing step names the layer. A defect a test finds stays in the tree as `it.fails` in vitest or `#[ignore = "DEFECT: ..."]` in Rust (Rust has no strict expected failure; `./formtray test native -- --ignored` runs them).
 - Checked on Linux: `./formtray test nope` exits 2; `./formtray test unit` starts vitest; `./formtray test native` passes.
+
+## FormPortal's apps folder 2026-12-15 {#portal-paths}
+
+- refers-to: src/formportal_paths.rs; src/portal.rs; src/lib.rs :: rediscover
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- `portal_root()`, `apps_folder(product)` and `install_path(product, channel)` follow FormPortal's own rule (formportal core/src/portal.rs): `app_folders[product]`, then `apps_folder`, then `<root>/apps`, blank values ignored. An app FormPortal did not record but that sits in that folder under its id is found too (formVFX #57: a custom apps folder was never searched).
+
+## the key store 2026-12-15 {#secrets}
+
+- refers-to: src/form_secrets.rs; src/ops.rs :: configure_secrets
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- form_secrets.rs follows the family's form_secrets.py line by line: the system keychain through `keyring` first (service `formtray`, a `.names` entry with names only); only when no keychain answers, AES-GCM in a 0600 `secrets.sealed` in the data folder with its key in the config folder, never beside it, and `configure` refuses when the two are the same folder; on Android the data key comes from the app, unwrapped by the Android Keystore, and there is no key file. A value that fails to decrypt is an error, never "no key"; a failed write changes nothing; plain legacy values are sealed on first read and the plain copy removed. Values never reach a log, an error message or a child process.
+
+## providers, the assistant and agents 2026-12-15 {#providers}
+
+- refers-to: src/providers.rs; src/dock.rs; src/ops.rs; src/prefs.rs :: providers, assistant, desktop_titlebar
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- `providers` in prefs.json is the family's shape: `active` and `list` of presets and custom entries, each with `key_ref`; the key itself is only in the key store. OpenCode is `https://opencode.ai/inference/openai/v1`; a saved `/zen/v1` address keeps working. OpenCode picks `/responses` for `gpt-` models, `/messages` for models its list marks Anthropic-compatible, else chat completions; Anthropic uses Messages; every other preset chat completions. Plain http is allowed for loopback addresses, for the editable Ollama and LM Studio presets at any address, and on Android for any address, since Ollama often runs on another computer there.
+- `ops::plan` runs under the engine lock and returns a `Plan`; `ops::finish` does the network part after the lock is released, so the shell and the Android app never hold the engine during a request.
+- The agent list (`dock::ENTRIES`) is Claude Code, Codex, OpenCode, Grok Build, Cursor (`cursor-agent` or `cursor`), Antigravity, Ollama and the providers. On Android only the providers and Ollama by its address come from here; the Android app adds the agents Termux reports. `start("terminal")` opens a terminal in the home folder for Window, Open Terminal.
+- `packages` answers each app's identifiers, which on Android are its package names, so the app can tell which Form apps are installed.

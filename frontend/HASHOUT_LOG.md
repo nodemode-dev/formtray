@@ -251,3 +251,29 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - kind: fix
 - logged: v0.20.0 · 2026-12-11
 - Found while rebuilding the demos: the first cut wrote the theme id to `data-theme`, which the three demos already use for their stage's Dark and Light switch, so the demos' `data-theme="dark"` switched on the accent rules with no accent set (switches lost their colour) and the overview demo's theme fought its own switch. The attribute is now `data-form-theme` and the overview demo no longer applies the app theme. The demos' bridges answer commands they do not know with nothing, so Settings' `desktop_entry_status` answer is checked before it is read (it threw "Cannot read properties of undefined (reading 'enabled')" on every demo page).
+
+## the command list, menus and titlebar 2026-12-15 {#commands}
+
+- refers-to: src/commands.ts; src/app-commands.ts :: registerCommands, syncAppCommands, globalMenu; src/menubar.ts; src/titlebar.ts :: windowChrome; src/platform.ts; public/boot.js; styles/app.css :: .tb, .mb-*; styles/layers.css :: --z-menu
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- One list (`commands`) holds id, label, menu, shortcut, enabled and handler; the menu row, the shortcuts, the assistant's tools and macOS's global menu read it. The Apps menu is replaced in place when the installed apps change (`replaceMenu`), and the row adds or hides only the headings that change.
+- `public/boot.js` runs before any stylesheet applies and writes `data-chrome` (own, desktop, mac, android, none) and `data-form`, from `__FORMTRAY_CHROME__` (which the shell injects into Settings when it builds the window) and `__FORM_PLATFORM__` (which the Android app injects at document start). So macOS never gets the own-titlebar markup or class, and Linux's desktop-titlebar choice is the one the window was built with.
+- The panels are popovers with no titlebar on the desktop, so only Settings draws the titlebar; on Android every page shows the menu row. Shortcuts the browser already gives text fields (undo, cut, copy, paste, select all) and the zoom chords are left to them, so a command never fires twice.
+- macOS: Settings, which the shell builds hidden at start, sends the list to `app_menu` and sends it again on a change, batched in a microtask; a chosen item comes back as `menu:command` and runs from the same list.
+- On Android the Go menu leaves out Where to look and Hotkeys, which Android has no use for, and Window has no Open Terminal; Go, Assistant scrolls to Language model while the assistant is off.
+
+## Settings: Language model, Agents, Assistant 2026-12-15 {#model}
+
+- refers-to: src/views/model.ts :: modelSections; src/views/prefs.ts :: mount; src/bridge.ts :: engine
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- Every provider call goes through one shell command, `engine`, with the engine command and its arguments, so the desktop shell and the Android app answer the same list. Options and agent rows update in place; a key is never put back into a field after it is kept.
+- The assistant sends only the commands that are enabled now and not marked `assistant: false` (window and edit commands, Quit), and stops after six rounds.
+
+## Android host 2026-12-15 {#android-host}
+
+- refers-to: src/android-host.ts; src/main.ts (first import)
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- On Android the WebView offers `FormtrayAndroid.invoke(token, cmd, args)`. `android-host.ts` turns it into the same `core.invoke` and `event.listen` shape as Tauri's global, as `__FORMTRAY_ANDROID__`, before `bridge.ts` reads it, so the views have no Android branch for calls. It is the first import of main.ts for that reason.
