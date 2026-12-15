@@ -76,24 +76,7 @@ struct Artifact {
 }
 
 pub fn root() -> PathBuf {
-    if let Some(root) = std::env::var_os("FORMPORTAL_ROOT") {
-        return PathBuf::from(root);
-    }
-    let home = dirs::home_dir().unwrap_or_default();
-    if cfg!(target_os = "macos") {
-        let support = home.join("Library/Application Support");
-        let current = support.join("studio.formai.portal");
-        let legacy = support.join("dev.formai.portal");
-        if !current.exists() && legacy.exists() {
-            legacy
-        } else {
-            current
-        }
-    } else if cfg!(target_os = "windows") {
-        std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| home.join("AppData/Local")).join("FormPortal")
-    } else {
-        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home.join(".local/share")).join("formportal")
-    }
+    crate::formportal_paths::portal_root()
 }
 
 pub fn family_id(product: &str) -> String {

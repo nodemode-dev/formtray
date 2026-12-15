@@ -1,5 +1,6 @@
 pub mod discover;
 pub mod extensions;
+pub mod formportal_paths;
 pub mod hotkeys;
 pub mod identity;
 pub mod launch;
@@ -124,13 +125,16 @@ impl Engine {
         let roots = discover::search_roots(&self.prefs.locations);
         let cache = identity::cache_dir();
         let portal = &self.portal;
+        let portal_root = formportal_paths::portal_root();
         self.paths = self
             .registry
             .apps
             .iter()
             .map(|a| {
                 let managed = portal.installs.iter().find(|(id, _)| id == &a.id).and_then(|(_, p)| discover::resolve(a, p));
-                (a.id.clone(), managed.or_else(|| discover::find(a, &roots)))
+                let folder = formportal_paths::apps_folder_in(&portal_root, &a.id).join(&a.id);
+                let unrecorded = || folder.is_dir().then(|| discover::resolve(a, &folder)).flatten();
+                (a.id.clone(), managed.or_else(unrecorded).or_else(|| discover::find(a, &roots)))
             })
             .collect();
         self.identities = self
