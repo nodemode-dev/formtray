@@ -1,5 +1,6 @@
 #[cfg(target_os = "linux")]
 mod desktop_entry;
+mod app_menu;
 mod extensions;
 mod glass;
 mod keys;
@@ -799,8 +800,10 @@ pub fn run() {
             extensions::extensions_stamp,
             extensions::extensions_reload,
             extensions::extension_answer,
-            extensions::extensions_manage
+            extensions::extensions_manage,
+            app_menu::app_menu
         ])
+        .on_menu_event(|app, event| app_menu::on_menu(app, event.id().as_ref()))
         .on_page_load(|webview, _payload| {
             if webview.label() != "splash" {
                 ui_scale::apply(webview);

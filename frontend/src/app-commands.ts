@@ -1,5 +1,5 @@
-import { call, native, type Snapshot, type View } from "./bridge";
-import { register, replaceMenu, type Command } from "./commands";
+import { call, engine, native, on, type Snapshot, type View } from "./bridge";
+import { enabled, inMenu, MENUS, onCommandsChange, register, replaceMenu, run, type Command } from "./commands";
 import { DEMOS, openDemo } from "./demos";
 import { ANDROID, MAC, chromeKind } from "./platform";
 import { currentWindow } from "./titlebar";
@@ -23,8 +23,10 @@ const SECTION_KEY = "formtray.section";
 
 export function goToSection(key: string, ctx: Ctx, inSettings: boolean): void {
   if (inSettings) {
+    if (native && MAC) void call("show", { view: "prefs" }).catch(() => undefined);
     const node = document.getElementById(`pf-${key}`);
-    if (node && !node.hidden) node.scrollIntoView({ block: "start", behavior: "smooth" });
+    const shown = node && !node.hidden ? node : key === "assistant" ? document.getElementById("pf-model") : null;
+    shown?.scrollIntoView({ block: "start", behavior: "smooth" });
     return;
   }
   try {
@@ -79,15 +81,41 @@ export function registerCommands(ctx: Ctx, inSettings: boolean): void {
     { id: "view.zoom-in", label: "Zoom In", menu: "View", shortcut: "Mod+=", order: 10, separatorBefore: true, run: () => zoomIn() },
     { id: "view.zoom-out", label: "Zoom Out", menu: "View", shortcut: "Mod+-", order: 11, run: () => zoomOut() },
     { id: "view.zoom-reset", label: "Actual Size", menu: "View", shortcut: "Mod+0", order: 12, run: () => zoomReset() },
-    ...SECTIONS.map(([key, label], i): Command => ({ id: `go.${key}`, label, menu: "Go", order: i, run: () => goToSection(key, ctx, inSettings) })),
+    ...SECTIONS.filter(([key]) => !ANDROID || (key !== "where" && key !== "hotkeys")).map(([key, label], i): Command => ({ id: `go.${key}`, label, menu: "Go", order: i, run: () => goToSection(key, ctx, inSettings) })),
     { id: "window.minimise", label: "Minimise", menu: "Window", shortcut: MAC ? "Mod+M" : undefined, assistant: false, enabled: () => framed && !!win, run: () => win?.minimize() },
     { id: "window.maximise", label: "Maximise or Restore", menu: "Window", assistant: false, enabled: () => framed && !!win, run: () => win?.toggleMaximize() },
     { id: "window.close", label: "Close Window", menu: "Window", separatorBefore: true, assistant: false, run: () => ctx.dismiss() },
+    ...(ANDROID
+      ? []
+      : [{ id: "window.terminal", label: "Open Terminal", menu: "Window", separatorBefore: true, enabled: () => native, run: () => engine("agent_start", { id: "terminal" }).then(() => ctx.toast("A terminal is open in your home folder."), (e) => ctx.toast(`Could not open a terminal: ${String(e)}`)) }]),
     ...DEMOS.map((d): Command => ({ id: `help.demo-${d.id}`, label: `Demo: ${d.title}`, menu: "Help", run: () => openDemo(d.id).catch((e) => ctx.toast(String(e))) })),
     { id: "help.about", label: "About and Licences", menu: "Help", separatorBefore: true, run: () => goToSection("about", ctx, inSettings) },
   ];
   register(list);
   syncAppCommands(ctx.snap, ctx);
+  if (MAC && native && inSettings) globalMenu();
+}
+
+/** macOS: the same list becomes the global menu bar, sent again whenever it changes; nothing is drawn in a window. */
+function globalMenu(): void {
+  let queued = false;
+  const send = () => {
+    queued = false;
+    const menus = MENUS.map((name) => ({
+      name,
+      items: inMenu(name).map((c) => ({ id: c.id, label: c.label, shortcut: c.shortcut ?? null, enabled: enabled(c), separator: Boolean(c.separatorBefore) })),
+    })).filter((m) => m.items.length > 0);
+    call("app_menu", { menus }).catch(() => undefined);
+  };
+  onCommandsChange(() => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(send);
+  });
+  send();
+  void on<string>("menu:command", (id) => {
+    void run(id);
+  });
 }
 
 let appSignature = "";
