@@ -1190,6 +1190,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "formtray-android"
+version = "0.20.0"
+dependencies = [
+ "formtray-core",
+ "jni",
+ "serde_json",
+]
+
+[[package]]
 name = "formtray-cli"
 version = "0.20.0"
 dependencies = [

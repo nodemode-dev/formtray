@@ -1,0 +1,16 @@
+[package]
+name = "formtray-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "FormTray's engine on Android: formtray-core behind two JNI calls for the Android app."
+
+[lib]
+name = "formtray_android"
+crate-type = ["cdylib"]
+
+[dependencies]
+formtray-core = { path = "../../core" }
+jni = { version = "0.21", default-features = false }
+serde_json = "1"

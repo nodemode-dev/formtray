@@ -76,6 +76,7 @@ pub fn rows(providers: &Providers) -> Vec<Row> {
     let ollama_url = providers.get("ollama").map(|p| p.base_url.clone()).unwrap_or_default();
     ENTRIES
         .iter()
+        .filter(|e| !cfg!(target_os = "android") || e.id == "providers" || e.id == "ollama")
         .map(|e| {
             let program = locate(e);
             let (found, how) = match e.id {

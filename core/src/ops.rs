@@ -128,6 +128,7 @@ pub fn plan(engine: &mut Engine, cmd: &str, args: &Value) -> Result<Plan, String
             let app = engine.touch(text(args, "id")).map_err(|e| e.to_string())?;
             done(json!({ "id": app.id, "name": app.name, "identifiers": app.identifiers }))
         }
+        "packages" => done(Value::Object(engine.registry.apps.iter().map(|a| (a.id.clone(), json!(a.identifiers))).collect())),
         "note_view" => {
             engine.note_view(text(args, "view"));
             done(Value::Null)
