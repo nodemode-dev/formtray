@@ -1,6 +1,6 @@
 # FormTray
 
-Rules for agents working in this repository. Read the in-tree HASHOUT logs (`core`, `frontend`, `src-tauri`, `android`) before editing; `BUILD_NOTES.md` says how each part is built and what was checked for the current version; planning documents (DEV_PLAN, TEST_PLAN) ship in the planning sidecar zip, not in this tree. The Android app is in `android/` (see `android/README.md`); agents helping a person with FormTray use `.claude/skills/formtray-harness/`. Releases are built by formcompiler (`nodemode-dev/formcompiler`) from a `compile_vX.Y.Z` branch; this repository's GitHub workflow only runs checks.
+Rules for agents working in this repository. Read the in-tree HASHOUT logs (`core`, `frontend`, `src-tauri`, `android`) before editing; planning documents (DEV_PLAN, BUILD_NOTES, TEST_PLAN) ship in the planning sidecar zip, not in this tree. The Android app is in `android/` (see `android/README.md`); agents helping a person with FormTray use `.claude/skills/formtray-harness/`. Releases are built by formcompiler (`nodemode-dev/formcompiler`) from a `compile_vX.Y.Z` branch; this repository's GitHub workflow only runs checks.
 
 ## Tests
 
