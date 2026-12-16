@@ -1,11 +1,13 @@
 #[cfg(target_os = "linux")]
 mod desktop_entry;
+mod app_menu;
 mod extensions;
 mod glass;
 mod keys;
 mod menu_icons;
 mod notices;
 mod reveal;
+mod settings_window;
 mod theme;
 mod ui_scale;
 
@@ -305,19 +307,45 @@ fn open_prefs(app: &AppHandle) {
     if let Some(w) = panel(app, "prefs") {
         broadcast(app);
         let _ = app.emit_to("prefs", "view:shown", "menu");
-        let scale = ui_scale::saved(app);
-        fix_size(&w, (640.0 * scale, 600.0 * scale));
-        let _ = w.center();
+        let showing = w.is_visible().unwrap_or(false);
+        settings_window::fit(&w, ui_scale::saved(app));
+        if !showing {
+            let _ = w.center();
+        }
+        let _ = w.unminimize();
         let _ = w.show();
         raise(&w);
     }
 }
 
+fn rebuild_prefs(app: &AppHandle) {
+    if let Some(old) = panel(app, "prefs") {
+        let _ = old.destroy();
+    }
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        for _ in 0..20 {
+            std::thread::sleep(Duration::from_millis(100));
+            if panel(&handle, "prefs").is_none() {
+                break;
+            }
+        }
+        let inner = handle.clone();
+        let _ = handle.run_on_main_thread(move || {
+            let desktop = with_engine(&inner, |e| e.prefs.desktop_titlebar);
+            match settings_window::build(&inner, desktop) {
+                Ok(_) => open_prefs(&inner),
+                Err(e) => {
+                    let _ = inner.emit("notice", format!("Settings could not be opened again: {e}"));
+                }
+            }
+        });
+    });
+}
+
 fn refit(app: &AppHandle) {
     if let Some(w) = panel(app, "prefs").filter(|w| w.is_visible().unwrap_or(false)) {
-        let scale = ui_scale::saved(app);
-        fix_size(&w, (640.0 * scale, 600.0 * scale));
-        let _ = w.center();
+        settings_window::fit(&w, ui_scale::saved(app));
         let _ = app.emit_to("prefs", "view:shown", "menu");
     }
     let shown = app.state::<Shell>().shown.lock().unwrap().clone();
@@ -655,6 +683,22 @@ fn updates(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn engine(app: AppHandle, cmd: String, args: serde_json::Value) -> Result<serde_json::Value, String> {
+    let plan = with_engine(&app, |e| formtray_core::ops::plan(e, &cmd, &args))?;
+    let answer = tauri::async_runtime::spawn_blocking(move || formtray_core::ops::finish(plan)).await.map_err(|e| e.to_string())??;
+    if cmd == "titlebar_set" && cfg!(target_os = "linux") {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || rebuild_prefs(&handle));
+    }
+    Ok(answer)
+}
+
+#[tauri::command]
+fn quit_formtray(app: AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command]
 async fn open_demo(app: AppHandle, id: String) -> Result<(), String> {
     open_demo_window(&app, &id)
 }
@@ -740,6 +784,8 @@ pub fn run() {
             dismiss,
             shell_info,
             updates,
+            engine,
+            quit_formtray,
             rescan,
             set_hotkey,
             open_demo,
@@ -754,8 +800,10 @@ pub fn run() {
             extensions::extensions_stamp,
             extensions::extensions_reload,
             extensions::extension_answer,
-            extensions::extensions_manage
+            extensions::extensions_manage,
+            app_menu::app_menu
         ])
+        .on_menu_event(|app, event| app_menu::on_menu(app, event.id().as_ref()))
         .on_page_load(|webview, _payload| {
             if webview.label() != "splash" {
                 ui_scale::apply(webview);
@@ -790,14 +838,13 @@ pub fn run() {
                 app.manage(desktop_entry::DesktopEntry::default());
                 desktop_entry::sync(&handle, &DESKTOP);
             }
-            let mut mode = "css";
-            for label in [PANEL, "prefs"].iter() {
-                if let Some(w) = panel(&handle, label) {
-                    mode = glass::apply(&w);
-                }
-            }
+            let mode = panel(&handle, PANEL).map(|w| glass::apply(&w)).unwrap_or("css");
             *handle.state::<Shell>().glass.lock().unwrap() = mode.to_string();
-            with_engine(&handle, |_| ());
+            if let Err(e) = formtray_core::ops::configure_secrets(None) {
+                eprintln!("FormTray: {e}");
+            }
+            let desktop = with_engine(&handle, |e| e.prefs.desktop_titlebar);
+            settings_window::build(&handle, desktop)?;
             register_hotkeys(&handle);
             build_tray(&handle)?;
             let poller = handle.clone();

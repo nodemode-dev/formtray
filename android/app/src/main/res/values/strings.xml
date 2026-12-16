@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FormTray</string>
+    <string name="engine_failed">FormTray could not start its engine: %1$s</string>
+    <string name="webview_old">FormTray needs a newer Android System WebView. Update it from the Play Store, then open FormTray again.</string>
+    <string name="open_failed">FormTray could not open that app.</string>
+    <string name="tray_channel">FormTray in the shade</string>
+    <string name="tray_channel_hint">Keeps FormTray and your pinned Form apps one tap away, as the tray does on a computer.</string>
+    <string name="tray_none">No Form apps on this device yet. Tap to look again.</string>
+    <plurals name="tray_count">
+        <item quantity="one">%1$d Form app on this device</item>
+        <item quantity="other">%1$d Form apps on this device</item>
+    </plurals>
+    <string name="tray_open">Open %1$s</string>
+    <string name="tray_switcher">Switcher</string>
+    <string name="tile_subtitle">Your Form apps</string>
+    <string name="widget_label">FormTray</string>
+    <string name="widget_description">Your pinned Form apps, one tap each.</string>
+    <string name="widget_empty">Pin Form apps in FormTray, Settings, Apps.</string>
+    <string name="quit_refused">Android does not let one app close another. Close it from Recents.</string>
+    <string name="quit_self">On Android, FormTray closes from Recents.</string>
+    <plurals name="rescan_found">
+        <item quantity="one">Looked again: %1$d Form app on this device.</item>
+        <item quantity="other">Looked again: %1$d Form apps on this device.</item>
+    </plurals>
+    <string name="portal_missing">FormPortal is not installed on this device. Updates for Android apps come from where you installed them.</string>
+    <string name="demo_missing">There is no demo called %1$s.</string>
+    <string name="notices_missing">THIRD-PARTY-NOTICES.txt is missing from this copy of FormTray. It is published with the source code.</string>
+    <string name="extensions_none">Extensions are installed by FormPortal on a computer; FormTray for Android has none.</string>
+    <string name="no_command">FormTray for Android has no command %1$s.</string>
+    <string name="termux_label">Agents in Termux</string>
+    <string name="termux_refused">Termux did not take the command. Check the two Termux steps under Agents.</string>
+    <string name="termux_silent">Termux did not answer in time.</string>
+</resources>

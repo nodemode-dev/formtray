@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_back"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="8dp">
+
+    <ImageView
+        android:id="@+id/widget_home"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="6dp"
+        android:contentDescription="@string/app_name"
+        android:padding="8dp"
+        android:src="@drawable/ic_tray" />
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/widget_empty"
+        android:textColor="#EDEDED"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <LinearLayout android:id="@+id/slot_0" style="@style/TraySlot">
+        <ImageView android:id="@+id/slot_0_icon" style="@style/TraySlotIcon" />
+        <TextView android:id="@+id/slot_0_name" style="@style/TraySlotName" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/slot_1" style="@style/TraySlot">
+        <ImageView android:id="@+id/slot_1_icon" style="@style/TraySlotIcon" />
+        <TextView android:id="@+id/slot_1_name" style="@style/TraySlotName" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/slot_2" style="@style/TraySlot">
+        <ImageView android:id="@+id/slot_2_icon" style="@style/TraySlotIcon" />
+        <TextView android:id="@+id/slot_2_name" style="@style/TraySlotName" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/slot_3" style="@style/TraySlot">
+        <ImageView android:id="@+id/slot_3_icon" style="@style/TraySlotIcon" />
+        <TextView android:id="@+id/slot_3_name" style="@style/TraySlotName" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,5 +1,9 @@
-import { native, VIEWS, call, type AppState, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "../bridge";
+import { native, VIEWS, call, engine, type AppState, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "../bridge";
+import { registerCommands, syncAppCommands, takeSection } from "../app-commands";
 import { DEMOS, openDemo } from "../demos";
+import { ANDROID, chromeKind } from "../platform";
+import { windowChrome } from "../titlebar";
+import { modelSections, type ModelSections } from "./model";
 import { icons } from "../icons";
 import { appIcon, appName, el, iconButton, prettyChord } from "../ui";
 import { EARLIER_THEME, FORMTRAY_HUE, themeList } from "../theme";
@@ -40,6 +44,7 @@ export function prefsView(): ViewModule {
   let sizeCustom: HTMLInputElement;
   let capturing: string | null = null;
   let keySignature = "";
+  let ai: ModelSections;
   const rows = new Map<string, { row: HTMLElement; show: HTMLInputElement; pin: HTMLInputElement; where: HTMLElement }>();
 
   function draft(): Prefs {
@@ -68,10 +73,16 @@ export function prefsView(): ViewModule {
     if (document.activeElement !== sizeCustom && sizeCustom.value !== percent) sizeCustom.value = percent;
   }
 
-  function section(title: string, ...children: Node[]): HTMLElement {
+  function section(key: string, title: string, ...children: Node[]): HTMLElement {
     const s = el("section", "pf-section");
+    s.id = `pf-${key}`;
     s.append(el("h2", "pf-h", title), ...children);
     return s;
+  }
+
+  function showSection(key: string | null) {
+    if (!key) return;
+    requestAnimationFrame(() => document.getElementById(`pf-${key}`)?.scrollIntoView({ block: "start" }));
   }
 
   function field(label: string, control: HTMLElement, hint = ""): HTMLElement {
@@ -211,12 +222,31 @@ export function prefsView(): ViewModule {
     mount(root, c) {
       ctx = c;
       root.classList.add("v-prefs");
-      const head = el("header", "pn-head");
-      head.setAttribute("data-tauri-drag-region", "");
-      head.append(el("h1", "pn-title", "FormTray Settings"), iconButton(icons.close, "Close", () => {
+      const closeSettings = () => {
         if (capturing) finishCapture();
         ctx.dismiss();
-      }, "pf-close"));
+      };
+      registerCommands(ctx, true);
+      const chrome = windowChrome("FormTray Settings", closeSettings, true);
+      const head = el("header", "pn-head");
+      head.setAttribute("data-tauri-drag-region", "");
+      head.append(el("h1", "pn-title", "FormTray Settings"), iconButton(icons.close, "Close", closeSettings, "pf-close"));
+      const kind = chromeKind();
+      head.hidden = kind === "own" || kind === "desktop";
+      const titlebar = el("input", "switch");
+      titlebar.type = "checkbox";
+      const titlebarField = field("Use the desktop's titlebar", titlebar, "Off: FormTray draws one titlebar with the menus in it. On: the desktop's own titlebar, with the menus in a row under it. Settings opens again to change it.");
+      titlebarField.hidden = !(kind === "own" || kind === "desktop") || ctx.snap.platform !== "linux";
+      titlebar.checked = kind === "desktop";
+      titlebar.addEventListener("change", () => {
+        titlebar.disabled = true;
+        engine("titlebar_set", { desktop: titlebar.checked }).catch((err) => {
+          titlebar.checked = !titlebar.checked;
+          titlebar.disabled = false;
+          ctx.toast(`Could not change the titlebar: ${String(err)}`);
+        });
+      });
+      ai = modelSections(ctx, field);
 
       defaultView = el("select", "pf-select");
       const ordered = ["widgets", ...VIEWS.filter((v) => v !== "widgets")] as View[];
@@ -298,7 +328,7 @@ export function prefsView(): ViewModule {
       const list = el("div", "pf-apps");
       appList = list;
       const legend = el("div", "pf-app pf-legend");
-      legend.append(el("span", "", ""), el("span", "", "App"), el("span", "", "Show"), el("span", "", "In menu bar"));
+      legend.append(el("span", "", ""), el("span", "", "App"), el("span", "", "Show"), el("span", "", ANDROID ? "Pinned" : "In menu bar"));
       list.append(legend);
 
       locations = el("textarea", "pf-text");
@@ -347,17 +377,32 @@ export function prefsView(): ViewModule {
       const credit = el("p", "pf-hint", "Copyright 2026 NodeAgentc, Inc. Apache License 2.0; the LICENSE and THIRD-PARTY-NOTICES.txt files are beside the app.");
       credit.translate = false;
 
+      const loginField = field("Open at login", login, "Off by default. FormTray waits in the menu bar until a hotkey or the Dock icon calls it.");
+      loginField.hidden = ANDROID;
+      const assistantSection = section("assistant", "Assistant", ...ai.assistant);
+      assistantSection.hidden = true;
+      ai.onAssistant((on) => {
+        assistantSection.hidden = !on;
+      });
+      const whereSection = section("where", "Where to look", locations, rescan);
+      const keysSection = section("hotkeys", "Hotkeys", keys);
+      whereSection.hidden = keysSection.hidden = ANDROID;
       const body = el("div", "pf-body");
       body.append(
-        section("General", field("Opens with", defaultView, "The view FormTray shows when it starts."), field("Open at login", login, "Off by default. FormTray waits in the menu bar until a hotkey or the Dock icon calls it."), sizeField, menuField),
-        section("Appearance", field("Theme", themeSelect, "26 themes, light and dark. FORM-DARK is the default."), field("Accent colour", accentControl, "Used for switches and the selected category. Text on it turns black or white so it stays readable.")),
-        section("Demos", demos, demoNote),
-        section("Apps", list),
-        section("Where to look", locations, rescan),
-        section("Hotkeys", keys),
-        section("About", brand, about, credit, noticesPanel(), updates),
+        section("general", "General", field("Opens with", defaultView, "The view FormTray shows when it starts."), loginField, sizeField, titlebarField, menuField),
+        section("appearance", "Appearance", field("Theme", themeSelect, "26 themes, light and dark. FORM-DARK is the default."), field("Accent colour", accentControl, "Used for switches and the selected category. Text on it turns black or white so it stays readable.")),
+        section("model", "Language model", ...ai.model),
+        section("agents", "Agents", ...ai.agents),
+        assistantSection,
+        section("demos", "Demos", demos, demoNote),
+        section("apps", "Apps", list),
+        whereSection,
+        keysSection,
+        section("about", "About", brand, about, credit, noticesPanel(), updates),
       );
-      root.append(head, body);
+      root.append(...(chrome ? [chrome] : []), head, body);
+      ai.refresh();
+      showSection(takeSection());
       window.addEventListener("keydown", onCapture, true);
       window.addEventListener("blur", () => {
         if (capturing) finishCapture();
@@ -374,9 +419,12 @@ export function prefsView(): ViewModule {
       if (accentInput.value !== accent) accentInput.value = accent;
       if (document.activeElement !== locations) locations.value = snap.prefs.locations.join("\n");
       syncRows(snap);
+      syncAppCommands(snap, ctx);
       void renderKeys(snap);
     },
     shown() {
+      showSection(takeSection());
+      ai.refresh();
       void syncScale().then(showScale);
       if (capturing) return finishCapture();
       void renderKeys(ctx.snap);

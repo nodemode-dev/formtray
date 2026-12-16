@@ -13,7 +13,13 @@ sha2 = "0.10"
 sysinfo = { version = "0.39", default-features = false, features = ["system"] }
 dirs = "6"
 image = { version = "0.25", default-features = false, features = ["png"] }
+aes-gcm = "0.10"
+getrandom = "0.2"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
 global-hotkey = "0.8"
+keyring = { version = "3", features = ["apple-native", "windows-native", "async-secret-service", "async-io", "crypto-rust"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 plist = "1"

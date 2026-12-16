@@ -1,0 +1,13 @@
+# FormTray for Android
+
+The Android app is the same window and the same engine as the desktop app. `setup/build_android` builds it from the repository root into `release-dist/formtray-<version>-android-arm64.apk`; `setup/build_android --stage` stops after staging the window and the engine, which is what a Kotlin compile check needs.
+
+- The engine is `formtray-core` built for `aarch64-linux-android` as `libformtray_android.so` (the crate in `native/`). The app loads it and calls it through two JNI functions in `Engine.kt`: `start` once with the app's files folder and the data key, then `call` with the same engine commands the desktop window sends. There is no server and no port.
+- The window is `frontend/dist`, served from the APK's assets by `WebViewAssetLoader` at `https://appassets.androidplatform.net/`. `MainActivity.kt` answers the window's calls (`FormtrayAndroid.invoke`) and sends it events, so the window code is the desktop's. The full menu row (File, Edit, View, Apps, Go, Window, Help) shows on every form factor and scrolls sideways when the window is narrow.
+- Android has no tray, so the tray's work moves to three places that read the same snapshot (`Tray.kt`): a notification that stays in the shade with the first pinned apps and the Switcher as actions, a Quick Settings tile that opens the Switcher (`TrayTile.kt`), and a Home screen widget with four pinned apps, one tap each (`TrayWidget.kt`). An app opened from them counts as used, as from the window (`OpenActivity.kt`).
+- Form apps on the device are found by their Android package names (the registry's identifiers), opened by their launcher entries, and shown as open when their engine answers through `EngineProvider` (contract C9). Android does not let one app close another, so Quit says so.
+- Keys: `SecretKey.kt` (the family's shared file) keeps a 32-byte data key wrapped by an Android Keystore key in `noBackupFilesDir/formtray-secrets.wrapped`. If it cannot be unwrapped the engine does not start and the app shows why; nothing makes a new key in its place. Provider keys are sealed with it in `files/data/formtray/secrets.sealed`.
+- Agents: Settings, Agents lists the language model providers, Ollama by its address, and Claude Code, Codex, OpenCode and Grok Build when Termux reports them (`Termux.kt`); without Termux, its permission or `allow-external-apps=true`, the two setup steps show instead. Cursor and Antigravity have no Android build and are never listed.
+- `EngineProvider.kt`, `SecretKey.kt` and `Termux.kt` are the family's shared files, unchanged except the package line.
+
+Android 14 (API 34) or newer, arm64.

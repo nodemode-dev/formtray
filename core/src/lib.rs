@@ -1,6 +1,11 @@
 pub mod discover;
+pub mod dock;
 pub mod extensions;
+pub mod form_secrets;
+pub mod formportal_paths;
 pub mod hotkeys;
+pub mod ops;
+pub mod providers;
 pub mod identity;
 pub mod launch;
 pub mod portal;
@@ -77,6 +82,15 @@ pub struct Engine {
     watcher: running::Watcher,
     seen: [Option<std::time::SystemTime>; 2],
     verified: verify::Cache,
+    outside: Option<Outside>,
+}
+
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct Outside {
+    #[serde(default)]
+    pub installed: HashMap<String, String>,
+    #[serde(default)]
+    pub running: Vec<String>,
 }
 
 fn stamp(name: &str) -> Option<std::time::SystemTime> {
@@ -102,14 +116,43 @@ impl Engine {
             watcher: running::Watcher::new(),
             seen: [stamp("prefs.json"), stamp("usage.json")],
             verified: verify::Cache::default(),
+            outside: None,
         };
+        if cfg!(target_os = "android") {
+            engine.outside = Some(Outside::default());
+            return engine;
+        }
         engine.rediscover();
         engine.refresh_running();
         engine
     }
 
+    pub fn set_outside(&mut self, outside: Outside) {
+        self.outside = Some(outside);
+    }
+
+    pub fn change_settings(&mut self, change: impl FnOnce(&mut Prefs) -> Result<(), String>) -> Result<(), String> {
+        let mut next = self.prefs.clone();
+        next.providers.settle();
+        change(&mut next)?;
+        next.save().map_err(|e| format!("the settings could not be saved: {e}"))?;
+        self.prefs = next;
+        self.seen[0] = stamp("prefs.json");
+        Ok(())
+    }
+
+    pub fn touch(&mut self, id: &str) -> Result<AppEntry, LaunchError> {
+        let app = self.entry(id)?;
+        self.usage.touch(&app.id);
+        let _ = self.usage.save();
+        self.seen[1] = stamp("usage.json");
+        Ok(app)
+    }
+
     pub fn platform() -> &'static str {
-        if cfg!(target_os = "macos") {
+        if cfg!(target_os = "android") {
+            "android"
+        } else if cfg!(target_os = "macos") {
             "macos"
         } else if cfg!(target_os = "windows") {
             "windows"
@@ -124,13 +167,16 @@ impl Engine {
         let roots = discover::search_roots(&self.prefs.locations);
         let cache = identity::cache_dir();
         let portal = &self.portal;
+        let portal_root = formportal_paths::portal_root();
         self.paths = self
             .registry
             .apps
             .iter()
             .map(|a| {
                 let managed = portal.installs.iter().find(|(id, _)| id == &a.id).and_then(|(_, p)| discover::resolve(a, p));
-                (a.id.clone(), managed.or_else(|| discover::find(a, &roots)))
+                let folder = formportal_paths::apps_folder_in(&portal_root, &a.id).join(&a.id);
+                let unrecorded = || folder.is_dir().then(|| discover::resolve(a, &folder)).flatten();
+                (a.id.clone(), managed.or_else(unrecorded).or_else(|| discover::find(a, &roots)))
             })
             .collect();
         self.identities = self
@@ -180,6 +226,9 @@ impl Engine {
     }
 
     pub fn refresh_running(&mut self) -> bool {
+        if self.outside.is_some() {
+            return false;
+        }
         let next = self.watcher.scan(&self.registry);
         let changed = next.len() != self.running.len() || next.iter().any(|(k, v)| self.running.get(k).map(|o| o.pids.len()) != Some(v.pids.len()));
         self.running = next;
@@ -193,10 +242,31 @@ impl Engine {
             .iter()
             .filter(|a| self.is_released(a))
             .map(|a| {
-                let run = self.running.get(&a.id);
                 let used = self.usage.apps.get(&a.id);
-                let path = self.paths.get(&a.id).cloned().flatten();
                 let (name, name_source) = self.display_name(a);
+                if let Some(outside) = &self.outside {
+                    let running = outside.running.contains(&a.id);
+                    return AppState {
+                        id: a.id.clone(),
+                        name,
+                        alt_of: a.alt_of.clone(),
+                        category: a.category.clone(),
+                        hue: a.hue.clone(),
+                        icon: a.icon.clone(),
+                        live_icon: String::new(),
+                        name_source,
+                        installed: outside.installed.contains_key(&a.id),
+                        path: None,
+                        running,
+                        processes: usize::from(running),
+                        since: 0,
+                        count: used.map(|u| u.count).unwrap_or(0),
+                        last: used.map(|u| u.last).unwrap_or(0),
+                        hidden: self.prefs.hidden.contains(&a.id),
+                    };
+                }
+                let run = self.running.get(&a.id);
+                let path = self.paths.get(&a.id).cloned().flatten();
                 AppState {
                     id: a.id.clone(),
                     name,
@@ -268,7 +338,10 @@ impl Engine {
         Ok(QuitPlan { app, pids })
     }
 
-    pub fn set_prefs(&mut self, prefs: Prefs) -> std::io::Result<()> {
+    pub fn set_prefs(&mut self, mut prefs: Prefs) -> std::io::Result<()> {
+        prefs.providers = self.prefs.providers.clone();
+        prefs.assistant = self.prefs.assistant.clone();
+        prefs.desktop_titlebar = self.prefs.desktop_titlebar;
         for (action, chord) in &prefs.hotkeys {
             if chord.trim().is_empty() || self.prefs.hotkeys.get(action) == Some(chord) {
                 continue;

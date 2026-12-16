@@ -49,6 +49,12 @@ pub struct Prefs {
     pub theme: String,
     #[serde(default)]
     pub accent: String,
+    #[serde(deserialize_with = "crate::providers::lenient")]
+    pub providers: crate::providers::Providers,
+    #[serde(deserialize_with = "crate::providers::lenient")]
+    pub assistant: crate::providers::Assistant,
+    #[serde(deserialize_with = "crate::providers::lenient")]
+    pub desktop_titlebar: bool,
 }
 
 pub const DEFAULT_THEME: &str = "form-dark";
@@ -69,6 +75,9 @@ impl Default for Prefs {
             hotkeys: HashMap::new(),
             theme: DEFAULT_THEME.to_string(),
             accent: DEFAULT_ACCENT.to_string(),
+            providers: crate::providers::Providers::default(),
+            assistant: crate::providers::Assistant::default(),
+            desktop_titlebar: false,
         }
     }
 }
@@ -103,6 +112,15 @@ fn rename_legacy(id: &mut String) {
 pub fn dir() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(std::env::temp_dir);
     if cfg!(target_os = "linux") {
+        base.join("formtray")
+    } else {
+        base.join("ai.nodemode.formtray")
+    }
+}
+
+pub fn secrets_dir() -> PathBuf {
+    let base = dirs::data_dir().unwrap_or_else(std::env::temp_dir);
+    if cfg!(any(target_os = "linux", target_os = "android")) {
         base.join("formtray")
     } else {
         base.join("ai.nodemode.formtray")

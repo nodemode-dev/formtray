@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.20.0" src="https://img.shields.io/badge/version-0.20.0-eef0f4?style=flat-square">
+  <img alt="version 0.21.0" src="https://img.shields.io/badge/version-0.21.0-eef0f4?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-B7410E?style=flat-square&logo=rust&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.20.0" src="https://img.shields.io/badge/status-Live%20--%20v0.20.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.21.0" src="https://img.shields.io/badge/status-Live%20--%20v0.21.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -78,7 +78,7 @@
   <tr>
     <td width="33%" valign="top"><h4>5 views plus Settings</h4>Switcher · Stack · Apps · Windows · Widgets · Settings</td>
     <td width="33%" valign="top"><h4>Released apps, by category</h4>Image · Video and Audio · Documents · 3D · Web and Code · Family · More</td>
-    <td width="33%" valign="top"><h4>Platforms</h4>macOS (Dock, menu bar) · Windows (taskbar) · Linux (X11 hotkeys, Wayland by command)</td>
+    <td width="33%" valign="top"><h4>Platforms</h4>macOS (Dock, menu bar) · Windows (taskbar) · Linux (X11 hotkeys, Wayland by command) · Android 14+ (notification, Quick Settings tile, Home screen widget)</td>
   </tr>
 </table>
 
@@ -98,6 +98,32 @@
 
 FormTray loads extensions made to the Form Extension Contract (API 1): FormPortal installs them, form.ext runs one from a folder while you make it. The tray menu has an Extensions submenu with each extension's commands, the Extensions panel (also the puzzle button on the Widgets board) lists what is installed with its permissions and state, an extension's panels dock as tiles on the Widgets board or open as a card, and its commands show up in the Apps search. Each extension runs in a sandboxed frame and asks once per version before it can read or change the board, or open and quit other apps. Agents use `./formtray cli extensions_list` and `./formtray cli extension_command <id> <command>`. What an extension can read and change is in [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md).
 
+## Menus and titlebar
+
+One list of commands feeds the menus, the shortcuts and the assistant: File, Edit, View, Apps, Go, Window and Help.
+
+- **macOS:** the menus are only in the global menu bar at the top of the screen, with FormTray's own menu holding Settings and Quit. No window draws a menu bar; Settings keeps the traffic lights.
+- **Linux and Windows:** Settings draws one titlebar with the FormTray icon, the menus, the title in the middle, and minimise, maximise or restore and close. Drag it by empty space, double-click to maximise, resize from any edge.
+- **Linux:** Settings, General, Use the desktop's titlebar gives Settings the desktop's own titlebar with the menus in a row under it. It is decided when the window is made, so Settings opens again at once.
+- **Android:** the full menu row at the top of every page, touch-sized, scrolling sideways on a narrow phone.
+
+The tray menu and the panels are unchanged.
+
+## Language models, the assistant and agents
+
+- **Settings, Language model:** OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio, or your own OpenAI-compatible address, with a model list and a key. Keys go into the system keychain, or into an encrypted file whose key lives apart from it when there is no keychain, and on Android into a file sealed by the Android Keystore. A key is sent only to its provider.
+- **Assistant:** off by default. Turned on, it runs FormTray's own menu commands for you (open an app, a view, a Settings section) and says what it did.
+- **Settings, Agents:** Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama when installed, started in a terminal in your home folder; the rest under Not found with how to install them. Window, Open Terminal opens a terminal.
+
+## Android
+
+FormTray for Android (Android 14 or newer, arm64) is the same window and the same engine as the desktop app. The engine is `formtray-core` built for `aarch64-linux-android` and called from the app through JNI; the window is served from the APK.
+
+- **No tray on Android, so:** a notification in the shade with the first two pinned apps and the Switcher, a Quick Settings tile that opens the Switcher, and a Home screen widget with four pinned apps, one tap each.
+- **Apps:** Form apps are found by their Android package names and opened by their launcher entries. An app shows as open when its engine answers FormTray (apps signed with the same key). Android does not let one app close another, so Quit says so.
+- **Agents:** the language model providers, Ollama by its address, and Claude Code, Codex, OpenCode and Grok Build through Termux once FormTray may run commands there and `allow-external-apps=true` is set; Settings, Agents shows the two steps until then.
+- **Build:** `setup/build_android` makes `release-dist/formtray-<version>-android-arm64.apk`; FormCompiler builds the released one. See [`android/README.md`](android/README.md).
+
 ## Under the hood
 
 - **Engine:** `formtray-core` holds the app registry, discovery, open, focus, quit, running state, preferences and hotkey tables.
@@ -108,7 +134,7 @@ FormTray loads extensions made to the Form Extension Contract (API 1): FormPorta
 - **Release gated:** only Form family apps whose release wave has opened (or that FormPortal's catalogue shows as released) are listed, under their canonical names (FormVis, FormCut, FormWav, form.md, FormDeck, FormBench, FormAT, FormMCP, FormSkills, FormDAM and the rest). Icons are the owner's family icon pack, dark and light, following the theme.
 - **Themes and size:** the 26 Form family themes (FORM-DARK by default, six light ones, AMOLED Black in true black) with FormTray's pink accent, and an interface size from 50 to 200% (Settings, Ctrl or Cmd with + and -, or the menu bar menu). People who used FormTray before 0.20.0 keep their earlier look until they pick a theme.
 - **Linux:** the AppImage uses the system's Wayland libraries when present (`FORMTRAY_BUNDLED_WAYLAND=1` keeps its own) and adds itself to the applications menu on first start; Settings can remove the entry.
-- **Offline:** FormTray never touches the network. It reads, but never writes, FormPortal's data at `studio.formai.portal` (falling back to `dev.formai.portal`): `installed.json` and the catalogue.
+- **Offline unless you ask:** FormTray reaches the network only when you list a language model provider's models or ask the assistant, and then only that provider's address. It reads, but never writes, FormPortal's data at `studio.formai.portal` (falling back to `dev.formai.portal`): `installed.json` and the catalogue.
 - **Tested:** the Rust tests in `core/tests/` and `cli/tests/` (registry, settings, the family contract, FormPortal's files record and Linux launches).
 
 ## Download
@@ -162,7 +188,10 @@ Three demos run the real views in any browser with no install; open each `index.
 | `core/` | The engine: registry (`core/data/apps.json`), discovery, open, focus, quit, running state, prefs, hotkeys |
 | `cli/` | `formtray-cli`: `list`, `open`, `quit`, `hotkeys`, `hotkey`, `updates`, `where`, `extensions_list`, `extension_command`, `extension_file` |
 | `src-tauri/` | The window shell: panels, glass, menu bar, hotkeys, single instance |
-| `frontend/` | The interface: the views, tokens and the layer scale (dev server on 5610) |
+| `frontend/` | The interface: the views, the command list and menus, tokens and the layer scale (dev server on 5610) |
+| `android/` | The Android app: the Kotlin shell, the notification, tile and widget, and `native/`, the engine for Android |
+| `setup/build_android` | The Android build |
+| `.claude/skills/formtray-harness/` | The skill set for agents that help with FormTray |
 | `assets/` | The app icon and the icon and tray sources in `icon_src/` |
 | `build_app`, `build_app.bat` | One-shot desktop builds |
 

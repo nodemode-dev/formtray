@@ -2,6 +2,30 @@
 
 FormTray's releases. Earlier versions are recorded in the HASHOUT logs (`core`, `frontend`, `src-tauri`, `demo`, `demos/*`).
 
+## 0.21.0 · 2026-12-15
+
+FormTray comes to Android, and Settings gains menus, language models and agents.
+
+### New
+
+- Android: FormTray for Android 14 and newer, the same window and engine as on a computer. With no tray on Android, a notification keeps your first two pinned apps and the Switcher one tap away, a Quick Settings tile opens the Switcher, and a Home screen widget holds four pinned apps.
+- Android: Form apps on the device are found and opened from every view, the notification and the widget, and count as used. Quit says plainly that Android does not let one app close another.
+- Menus: File, Edit, View, Apps, Go, Window and Help, from one list of commands with the same shortcuts everywhere. On macOS they are only in the menu bar at the top of the screen; on Linux and Windows Settings draws its own titlebar with the menus and the window buttons; on Android the full menu row sits at the top of every page.
+- Linux: Settings, General, Use the desktop's titlebar gives Settings the desktop's titlebar with the menus in a row under it.
+- Settings, Language model: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or your own OpenAI-compatible address, with its model list and key.
+- Assistant: off by default. Turned on, it opens apps, views and Settings sections for you through FormTray's own menu commands and says what it did.
+- Settings, Agents: Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama start in a terminal in your home folder; missing ones are listed under Not found with how to install them. Window, Open Terminal opens a terminal. On Android the list is the providers, Ollama by its address, and the agents Termux reports.
+
+### Improved
+
+- Keys are kept in the system keychain, or in an encrypted file whose key lives apart from it when there is no keychain, and on Android in a file sealed by the Android Keystore. A key is sent only to its provider.
+- An app installed by FormPortal into a custom apps folder is found even when FormPortal has no record of it.
+- Settings resizes on Linux and Windows.
+
+### Under the hood
+
+- The engine is built for Android as `libformtray_android.so`; `setup/build_android` makes the APK.
+
 ## 0.20.0 · 2026-12-11
 
 ### Added

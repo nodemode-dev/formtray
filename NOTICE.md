@@ -19,6 +19,11 @@ FormTray's own code and art are nodemode-ai's. The app icon artwork (the icons i
 | windows-sys (Windows) | window and registry calls (`core`, `src-tauri`) |
 | global-hotkey | checks that a hotkey parses the way the shell registers it (`core`; already in the shell through tauri-plugin-global-shortcut) |
 | sha2 (MIT or Apache-2.0) | checks a FormPortal-installed program against FormPortal's list of its files before opening it on Linux and Windows (`core`; already in the shell through Tauri) |
+| keyring (MIT or Apache-2.0, desktop only) | provider keys in the system keychain (`core/src/form_secrets.rs`) |
+| aes-gcm, getrandom (MIT or Apache-2.0) | the sealed keys file when no keychain answers, and on Android with the Keystore-wrapped data key (`core`) |
+| ureq with rustls, ring and webpki-roots (MIT, Apache-2.0, ISC and their own permissive terms) | the language model providers' model lists and the assistant's turns, sent only to the chosen provider (`core/src/providers.rs`) |
+| jni (MIT or Apache-2.0, Android only) | the two calls the Android app makes into the engine (`android/native`) |
+| AndroidX AppCompat, Activity and WebKit, the Kotlin standard library (Apache-2.0, Android only) | the Android app's window, permissions and WebView asset loader (`android/app`) |
 | tauri 2, tauri-plugin-global-shortcut, tauri-plugin-single-instance, tauri-plugin-autostart | the desktop shell |
 | window-vibrancy | vibrancy and acrylic panels on older macOS and Windows |
 | objc2-app-kit (macOS) | the system glass and key events |

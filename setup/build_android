@@ -1,0 +1,77 @@
+#!/bin/bash
+# Builds FormTray for Android, from the repository root:
+#
+#   setup/build_android [VERSION]          ->  release-dist/formtray-VERSION-android-arm64.apk
+#   setup/build_android --stage [VERSION]  ->  only the window and the engine, staged under android/staged
+#
+# The app is the same window as the desktop app in an Android WebView, served from the APK's assets, and the same
+# engine (formtray-core) built for aarch64-linux-android as libformtray_android.so, which the app loads and calls
+# through JNI. Android has no tray, so the app adds a notification, a Quick Settings tile and a Home screen widget.
+# VERSION defaults to the one in src-tauri/tauri.conf.json.
+#
+# The caller provides: Java 17, the Android SDK (ANDROID_SDK_ROOT or ANDROID_HOME, with sdkmanager on PATH or under
+# cmdline-tools/latest/bin), Node 22 with npm, and Rust with the aarch64-linux-android target. The NDK is installed
+# here unless NDK_HOME already names one.
+#
+# The APK is signed with the release key when FORMAI_ANDROID_KEYSTORE, FORMAI_ANDROID_KEYSTORE_PASSWORD,
+# FORMAI_ANDROID_KEY_ALIAS and FORMAI_ANDROID_KEY_PASSWORD are set (FORMPDF_ANDROID_* still work), and with
+# Android's debug key otherwise.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+STAGE_ONLY=0
+if [ "${1:-}" = "--stage" ]; then
+  STAGE_ONLY=1
+  shift
+fi
+VERSION="${1:-$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')}"
+NDK_VERSION="28.2.13676358"
+API=34
+STAGE="$ROOT/android/staged"
+SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+
+say() { printf '== %s\n' "$*"; }
+fail() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
+
+[ -n "$SDK" ] && [ -d "$SDK" ] || fail "set ANDROID_SDK_ROOT (or ANDROID_HOME) to the Android SDK"
+command -v npm >/dev/null || fail "npm is not on PATH"
+command -v cargo >/dev/null || fail "cargo is not on PATH"
+rustup target list --installed 2>/dev/null | grep -qx aarch64-linux-android || rustup target add aarch64-linux-android
+
+if [ -z "${NDK_HOME:-}" ]; then
+  manager="$(command -v sdkmanager || echo "$SDK/cmdline-tools/latest/bin/sdkmanager")"
+  [ -x "$manager" ] || fail "no sdkmanager to install the NDK with; set NDK_HOME to an NDK instead"
+  if [ ! -d "$SDK/ndk/$NDK_VERSION" ]; then
+    (yes || true) | "$manager" --sdk_root="$SDK" --install "ndk;$NDK_VERSION" | grep -v '^\[' || true
+  fi
+  NDK_HOME="$SDK/ndk/$NDK_VERSION"
+fi
+BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+[ -x "$BIN/aarch64-linux-android$API-clang" ] || fail "NDK $NDK_VERSION has no aarch64-linux-android$API-clang under $BIN"
+
+say "1 of 4: the window (frontend)"
+( cd frontend && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run build )
+
+say "2 of 4: the engine for aarch64-linux-android"
+export CC_aarch64_linux_android="$BIN/aarch64-linux-android$API-clang"
+export AR_aarch64_linux_android="$BIN/llvm-ar"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$BIN/aarch64-linux-android$API-clang"
+cargo build --locked --release --target aarch64-linux-android -p formtray-android
+
+say "3 of 4: the window, the engine and the notices, staged for the APK"
+rm -rf "$STAGE/assets" "$STAGE/jniLibs"
+mkdir -p "$STAGE/assets" "$STAGE/jniLibs/arm64-v8a"
+tar -C frontend/dist --exclude='*.map' -cf - . | tar -C "$STAGE/assets" -xf -
+cp LICENSE NOTICE.md THIRD-PARTY-NOTICES.txt "$STAGE/assets/"
+cp target/aarch64-linux-android/release/libformtray_android.so "$STAGE/jniLibs/arm64-v8a/"
+[ "$STAGE_ONLY" = 1 ] && { say "staged in android/staged"; exit 0; }
+
+say "4 of 4: the APK"
+export ANDROID_SDK_ROOT="$SDK" ANDROID_HOME="$SDK"
+( cd android && ./gradlew --no-daemon -q -PformtrayVersion="$VERSION" assembleRelease )
+apk="android/app/build/outputs/apk/release/app-release.apk"
+[ -f "$apk" ] || fail "no APK was built"
+mkdir -p release-dist
+cp "$apk" "release-dist/formtray-$VERSION-android-arm64.apk"
+say "release-dist/formtray-$VERSION-android-arm64.apk ($(du -h "$apk" | cut -f1))"

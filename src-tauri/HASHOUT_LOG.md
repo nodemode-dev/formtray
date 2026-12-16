@@ -2,8 +2,8 @@
 
 Living log of comment content and rationale for the Tauri shell. Source stays comment-free; read this first, then edit surgically.
 
-Current build version: v0.20.0
-Last updated: 2026-12-11 · v0.20.0, the AppImage uses the system's Wayland libraries and writes its applications menu entry, the interface size (page zoom, panel and Settings sizes follow it, Interface Size in the tray menu); 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
+Current build version: v0.21.0
+Last updated: 2026-12-15 · v0.21.0, Settings built with its titlebar chosen before it paints, resizable on Linux and Windows, the engine command for providers, agents and the titlebar setting, the macOS global menu from the window's command list; 2026-12-11 · v0.20.0, the AppImage uses the system's Wayland libraries and writes its applications menu entry, the interface size (page zoom, panel and Settings sizes follow it, Interface Size in the tray menu); 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
 
 ---
 
@@ -232,3 +232,20 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - kind: decision
 - logged: v0.20.0 · 2026-12-11
 - The tray menu is FormTray's only menu, so Zoom In, Zoom Out and Actual Size are an Interface Size submenu after Demos (the family puts them in a View menu). They step the saved scale by 0.1 (rounded to hundredths, clamped by `ui_scale_set`) or set 1, then `refit` sizes a visible Settings window again and tells it to re-read the value (`view:shown`), and shows the panel's current view again so `settle_view` resizes it. The menu items carry no accelerator: tray menu accelerators are not global, and the windows handle Ctrl or Cmd with `+`, `-` and `0` themselves.
+
+## Settings' titlebar, built before it paints 2026-12-15 {#settings-window}
+
+- refers-to: src/settings_window.rs :: build, fit; src/lib.rs :: rebuild_prefs, engine (titlebar_set); capabilities/default.json; tauri.conf.json
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- Settings is no longer in tauri.conf.json; `settings_window::build` makes it at start with `decorations` from the saved setting and an initialization script that sets `__FORMTRAY_CHROME__` (os, own, desktop), which boot.js reads before the first paint. Linux with Use the desktop's titlebar gets `decorations: true` and no glass; Linux without it and Windows get `decorations: false`, transparency and the own titlebar; macOS keeps its traffic lights and draws no menus.
+- A change to the setting saves it, destroys Settings and builds it again, because decorations chosen after load flash and do not move the menus; `rebuild_prefs` waits for the old window to be gone before it builds the new one.
+- Settings resizes on Linux and Windows (smallest 520 x 420 at 100%); macOS keeps its fixed size. The window permissions gain minimise, toggle maximise and is-maximised for the titlebar buttons.
+
+## the macOS global menu 2026-12-15 {#app-menu}
+
+- refers-to: src/app_menu.rs :: build, app_menu, on_menu; src/lib.rs :: on_menu_event
+- kind: decision
+- logged: v0.21.0 · 2026-12-15
+- `app_menu` takes the window's command list and, on macOS only, sets it as the app's menu: FormTray's own menu (About, Settings, Hide, Hide Others, Show All, Quit), then File, Edit, View, Apps, Go, Window and Help. Edit's items and Minimise and Zoom are the system's own, so text fields and windows behave as macOS expects. On Linux and Windows the command does nothing; their menus are in the window.
+- Item ids are `cmd:<command id>`, which no tray item uses. Settings and Quit act in Rust (Settings stays enabled though Settings sends it disabled for itself); every other item is sent to Settings as `menu:command` and runs from the list there. Not run on a Mac here; `cargo check -p formtray` on Linux compiles it.

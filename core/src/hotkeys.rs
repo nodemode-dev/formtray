@@ -93,8 +93,14 @@ pub fn normalise(chord: &str) -> String {
     parts.join("+")
 }
 
+#[cfg(not(target_os = "android"))]
 pub fn parse(chord: &str) -> Result<(), String> {
     chord.parse::<global_hotkey::hotkey::HotKey>().map(|_| ()).map_err(|_| format!("{chord} is not a hotkey FormTray can register; give modifiers and one key, for example Control+Alt+Super+KeyF"))
+}
+
+#[cfg(target_os = "android")]
+pub fn parse(chord: &str) -> Result<(), String> {
+    Err(format!("{chord} cannot be registered: Android has no hotkeys for apps"))
 }
 
 pub fn conflict(chord: &str) -> Option<&'static str> {
