@@ -673,6 +673,13 @@ Source: https://github.com/smol-rs/async-executor
 [[ file LICENSE-MIT: shared text T2 ]]
 
 ==============================================================================
+crate: async-fs 2.3.0
+Licence: Apache-2.0 OR MIT
+Source: https://github.com/smol-rs/async-fs
+[[ file LICENSE-APACHE: shared text T9 ]]
+[[ file LICENSE-MIT: shared text T2 ]]
+
+==============================================================================
 crate: async-io 2.6.0
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/smol-rs/async-io
