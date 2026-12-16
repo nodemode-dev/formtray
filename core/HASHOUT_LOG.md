@@ -357,6 +357,7 @@ cli/
 - kind: decision
 - logged: v0.21.0 · 2026-12-15
 - form_secrets.rs follows the family's form_secrets.py line by line: the system keychain through `keyring` first (service `formtray`, a `.names` entry with names only); only when no keychain answers, AES-GCM in a 0600 `secrets.sealed` in the data folder with its key in the config folder, never beside it, and `configure` refuses when the two are the same folder; on Android the data key comes from the app, unwrapped by the Android Keystore, and there is no key file. A value that fails to decrypt is an error, never "no key"; a failed write changes nothing; plain legacy values are sealed on first read and the plain copy removed. Values never reach a log, an error message or a child process.
+- On Linux `keyring` reaches the Secret Service through `async-secret-service` with `async-io` (zbus, pure Rust), not `sync-secret-service`: that one links `libdbus-sys`, which needs the `dbus-1` development package at build time, so CI's `cargo check` and `cargo test` and a Linux release build without `libdbus-1-dev` stopped. The calls stay synchronous to the code here; `keyring` blocks on the async ones itself.
 
 ## providers, the assistant and agents 2026-12-15 {#providers}
 
