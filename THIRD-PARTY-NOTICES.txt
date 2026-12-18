@@ -14,9 +14,9 @@ licence file; regenerate it with `python3 setup/notices.py` and check it with
 components are printed once, at the end, and referred to by number.
 
 ==============================================================================
-build: vite 8.3.5
+build: vite 8.3.8
 Licence: MIT
-Source: https://registry.npmjs.org/vite/-/vite-8.3.5.tgz
+Source: https://registry.npmjs.org/vite/-/vite-8.3.8.tgz
 Note: Build tool, not shipped itself. The built window carries the small module preload polyfill and preload helper that Vite writes into every build, so Vite's own licence is given here; the licences of the packages bundled inside Vite cover the tool only and are not repeated.
 [[ begin file LICENSE.md ]]
 # Vite core license
