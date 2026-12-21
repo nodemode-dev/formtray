@@ -8,6 +8,7 @@ import { icons } from "../icons";
 import { appIcon, appName, el, iconButton, prettyChord } from "../ui";
 import { EARLIER_THEME, FORMTRAY_HUE, themeList } from "../theme";
 import { readScale, setScale, syncScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from "../ui-scale";
+import { settingsPair } from "../prefs-rail";
 import { noticesPanel } from "./notices";
 import type { Ctx, ViewModule } from "./types";
 
@@ -45,6 +46,7 @@ export function prefsView(): ViewModule {
   let capturing: string | null = null;
   let keySignature = "";
   let ai: ModelSections;
+  let reach: (id: string) => void = () => undefined;
   const rows = new Map<string, { row: HTMLElement; show: HTMLInputElement; pin: HTMLInputElement; where: HTMLElement }>();
 
   function draft(): Prefs {
@@ -82,7 +84,7 @@ export function prefsView(): ViewModule {
 
   function showSection(key: string | null) {
     if (!key) return;
-    requestAnimationFrame(() => document.getElementById(`pf-${key}`)?.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => reach(key));
   }
 
   function field(label: string, control: HTMLElement, hint = ""): HTMLElement {
@@ -400,7 +402,9 @@ export function prefsView(): ViewModule {
         keysSection,
         section("about", "About", brand, about, credit, noticesPanel(), updates),
       );
-      root.append(...(chrome ? [chrome] : []), head, body);
+      const pair = settingsPair(body);
+      reach = pair.show;
+      root.append(...(chrome ? [chrome] : []), head, pair.root);
       ai.refresh();
       showSection(takeSection());
       window.addEventListener("keydown", onCapture, true);

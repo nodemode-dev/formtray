@@ -4,6 +4,7 @@ import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type Shel
 import { onShortcut } from "./commands";
 import { createExtensions, loadListing, type Listing } from "./ext/host";
 import { chromeKind } from "./platform";
+import { mountSelectMenus } from "./select-menu";
 import { windowChrome } from "./titlebar";
 import { syncIdentity } from "./ui";
 import { bootScale, scaleChord, UI_SCALE_EVENT } from "./ui-scale";
@@ -18,6 +19,7 @@ import { windowsView } from "./views/windows";
 
 bootScale();
 bootTheme();
+mountSelectMenus();
 const params = new URLSearchParams(location.search);
 const requested = params.get("view") as View | null;
 const view = (requested ?? "widgets") as View;

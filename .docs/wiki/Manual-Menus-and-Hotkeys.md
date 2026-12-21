@@ -18,7 +18,7 @@ Click FormTray's icon in the menu bar (macOS) or the tray (Windows, Linux):
 
 ## The window menus
 
-On macOS these are in the menu bar at the top of the screen. On Windows and Linux they are in the Settings window's titlebar. On Android they are a row at the top of every page.
+On macOS these are in the menu bar at the top of the screen. On Windows and Linux they are in the Settings window's titlebar. On Android they are a row at the top of every page. On Windows and Linux, Alt or F10 reaches the menus, Alt with a menu's first letter opens it, the arrow keys, Home, End and first letters move, and Escape closes.
 
 | Menu | Items |
 |---|---|

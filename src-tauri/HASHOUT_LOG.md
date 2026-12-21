@@ -242,6 +242,13 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - A change to the setting saves it, destroys Settings and builds it again, because decorations chosen after load flash and do not move the menus; `rebuild_prefs` waits for the old window to be gone before it builds the new one.
 - Settings resizes on Linux and Windows (smallest 520 x 420 at 100%); macOS keeps its fixed size. The window permissions gain minimise, toggle maximise and is-maximised for the titlebar buttons.
 
+## Settings is 900 by 640 2026-12-21 {#settings-size}
+
+- refers-to: src/settings_window.rs :: SIZE, SMALLEST
+- kind: decision
+- logged: v0.22.0 · 2026-12-21
+- Settings has a rail of tabs beside its sections (frontend HASHOUT_LOG #prefs-rail), so it opens at 900 x 640 times the scale instead of 640 x 600, and its smallest size on Linux and Windows is 560 x 420.
+
 ## the macOS global menu 2026-12-15 {#app-menu}
 
 - refers-to: src/app_menu.rs :: build, app_menu, on_menu; src/lib.rs :: on_menu_event
