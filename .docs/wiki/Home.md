@@ -2,7 +2,7 @@
 
 FormTray is the Form family's launcher: one dock or taskbar icon for every released Form app. It lists the family's apps, finds the ones installed on the computer, opens them, brings them forward, quits them and shows which are running, through five views (Switcher, Stack, Apps, Windows and Widgets) on system glass, with rebindable global hotkeys and no network access unless you ask a language model. A Rust engine (`core/`) holds the app registry, discovery, launching, running state, preferences and hotkeys; a Tauri 2 shell (`src-tauri/`) draws the panels, the tray or menu bar menu and the glass; a vanilla TypeScript interface (`frontend/`) draws the views; `formtray-cli` (`cli/`) runs the same engine from a terminal; and an Android app (`android/`) calls the same engine through JNI. FormTray installs nothing: FormPortal installs and updates apps.
 
-**Current version:** v0.21.0 · **Stack:** Rust (stable) engine and Tauri 2 shell, vanilla TypeScript and Vite interface with no runtime dependencies, Kotlin Android shell with the engine over JNI · **Platforms:** macOS, Windows, Linux (X11 hotkeys; Wayland through desktop shortcuts), Android (14 and later, arm64), plus the interface in a browser with sample data
+**Current version:** v0.22.0 · **Stack:** Rust (stable) engine and Tauri 2 shell, vanilla TypeScript and Vite interface with no runtime dependencies, Kotlin Android shell with the engine over JNI · **Platforms:** macOS, Windows, Linux (X11 hotkeys; Wayland through desktop shortcuts), Android (14 and later, arm64), plus the interface in a browser with sample data
 
 ## Status at a glance
 
