@@ -4,7 +4,7 @@ import { ANDROID } from "../platform";
 import { el } from "../ui";
 import type { Ctx } from "./types";
 
-type ProviderRow = { id: string; kind: "preset" | "custom"; name: string; base_url: string; model: string; key: boolean | null; key_error: string | null; editable_url: boolean };
+type ProviderRow = { id: string; kind: "preset" | "custom"; name: string; base_url: string; model: string; key: boolean | null; key_end?: string; key_error: string | null; editable_url: boolean };
 type ProviderState = { active: string; list: ProviderRow[]; assistant: { enabled: boolean }; keys: { store: string; backend: string } | null };
 type Model = { id: string; name: string; anthropic: boolean };
 type Message = { role: "user" | "assistant" | "tool"; content: string; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
@@ -121,7 +121,7 @@ export function modelSections(ctx: Ctx, field: (label: string, control: HTMLElem
     url.readOnly = !p.editable_url;
     if (document.activeElement !== model) model.value = p.model;
     const where = state?.keys?.store === "system" ? "in the system keychain" : ANDROID ? "in an encrypted file sealed by the Android Keystore" : "in an encrypted file only you can read";
-    const text = p.key_error ? `The key cannot be read: ${p.key_error}` : p.key === null ? "No key needed." : p.key ? `A key is kept ${where}. It is sent only to ${p.base_url}.` : "No key yet.";
+    const text = p.key_error ? `The key cannot be read: ${p.key_error}` : p.key === null ? "No key needed." : p.key ? `A key${p.key_end ? ` ending ${p.key_end}` : ""} is kept ${where}. It is sent only to ${p.base_url}.` : "No key yet.";
     setText(keyState, text);
     keyState.classList.toggle("pf-warn", Boolean(p.key_error));
     key.disabled = keySave.disabled = p.key === null;

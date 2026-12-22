@@ -1,6 +1,6 @@
 # Manual: Settings
 
-Open Settings with Mod+, (Cmd on a Mac, Ctrl elsewhere), Settings... in the tray menu, or File, Settings. The Go menu jumps to each section. Changes apply at once.
+Open Settings with Mod+, (Cmd on a Mac, Ctrl elsewhere), Settings... in the tray menu, or File, Settings. The tabs on the left, or the Go menu, jump to each section; the arrow under the tabs folds them to icons. Changes apply at once.
 
 ## General
 
@@ -17,7 +17,7 @@ Open Settings with Mod+, (Cmd on a Mac, Ctrl elsewhere), Settings... in the tray
 
 ## Language model
 
-Choose a **Provider**: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or Add and use your own OpenAI-compatible **Address**. Then the **Model** (type one, or List models), and the **Key, if it needs one** (Paste a key, Keep key, Remove key). Keys are kept in your system's keychain, or in an encrypted file whose key is kept apart when there is no keychain. FormTray goes on the network only when you list a provider's models or ask the assistant, and only to that provider.
+Choose a **Provider**: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or Add and use your own OpenAI-compatible **Address**. Then the **Model** (type one, or List models), and the **Key, if it needs one** (Paste a key, Keep key, Remove key). Keys are kept in your system's keychain, or in an encrypted file whose key is kept apart when there is no keychain. Settings shows a kept key's last four characters once it has been used. FormTray goes on the network only when you list a provider's models or ask the assistant, and only to that provider.
 
 ## Agents
 

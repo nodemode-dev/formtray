@@ -16,7 +16,7 @@ import { normalise, type Platform } from "./engine";
 type Pane = View | "prefs";
 const ALL: Pane[] = [...VIEWS, "prefs"];
 const factories: Record<Pane, () => ViewModule> = { switcher, stack, apps, windows: windowsView, widgets, prefs: prefsView };
-const SIZES: Record<Pane, [number, number]> = { switcher: [1048, 196], stack: [420, 452], apps: [920, 660], windows: [920, 660], widgets: [920, 660], prefs: [640, 600] };
+const SIZES: Record<Pane, [number, number]> = { switcher: [1048, 196], stack: [420, 452], apps: [920, 660], windows: [920, 660], widgets: [920, 660], prefs: [900, 640] };
 const LABELS: Record<Pane, string> = { switcher: "Switcher", stack: "Stack", apps: "Apps", windows: "Windows", widgets: "Widgets", prefs: "Settings" };
 const GLYPHS: Record<Pane, string> = { switcher: icons.viewSwitcher, stack: icons.viewStack, apps: icons.viewApps, windows: icons.viewWindows, widgets: icons.viewWidgets, prefs: icons.gear };
 

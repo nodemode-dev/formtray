@@ -1,8 +1,8 @@
 use tauri::{AppHandle, LogicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 pub const LABEL: &str = "prefs";
-const SIZE: (f64, f64) = (640.0, 600.0);
-const SMALLEST: (f64, f64) = (520.0, 420.0);
+const SIZE: (f64, f64) = (900.0, 640.0);
+const SMALLEST: (f64, f64) = (560.0, 420.0);
 
 pub fn desktop_titlebar(saved: bool) -> bool {
     cfg!(target_os = "linux") && saved

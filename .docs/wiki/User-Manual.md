@@ -1,6 +1,6 @@
 # FormTray User Manual
 
-This manual is for the person using FormTray v0.21.0. FormTray puts every Form app you have behind one icon: you switch between them, open them, see what is running, and arrange your own board of tiles. It never installs or updates apps (FormPortal does that) and it does not go on the network unless you ask the Assistant.
+This manual is for the person using FormTray v0.22.0. FormTray puts every Form app you have behind one icon: you switch between them, open them, see what is running, and arrange your own board of tiles. It never installs or updates apps (FormPortal does that) and it does not go on the network unless you ask the Assistant.
 
 ## Chapters
 

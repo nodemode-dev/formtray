@@ -174,19 +174,17 @@ pub fn needs_key(p: &Provider) -> bool {
 }
 
 pub fn rows(providers: &Providers) -> Value {
+    let known = form_secrets::known().map_err(secret_error);
     let list: Vec<Value> = providers
         .list
         .iter()
         .map(|p| {
-            let (key, key_error) = if needs_key(p) {
-                match key_of(p) {
-                    Ok(found) => (json!(found.is_some()), Value::Null),
-                    Err(e) => (json!(false), json!(e)),
-                }
-            } else {
-                (Value::Null, Value::Null)
+            let (key, key_end, key_error) = match &known {
+                _ if !needs_key(p) => (Value::Null, "", Value::Null),
+                Ok(known) => (json!(known.contains_key(&p.key_ref)), known.get(&p.key_ref).map(String::as_str).unwrap_or_default(), Value::Null),
+                Err(e) => (json!(false), "", json!(e)),
             };
-            json!({ "id": p.id, "kind": p.kind, "name": p.name, "base_url": p.base_url, "model": p.model, "key_ref": p.key_ref, "key": key, "key_error": key_error, "editable_url": p.kind == "custom" || EDITABLE.contains(&p.id.as_str()) })
+            json!({ "id": p.id, "kind": p.kind, "name": p.name, "base_url": p.base_url, "model": p.model, "key_ref": p.key_ref, "key": key, "key_end": key_end, "key_error": key_error, "editable_url": p.kind == "custom" || EDITABLE.contains(&p.id.as_str()) })
         })
         .collect();
     let kept = form_secrets::where_().ok();

@@ -2,8 +2,8 @@
 
 Living log of comment content and rationale for the interface. Source stays comment-free; read this first, then edit surgically.
 
-Current build version: v0.21.0
-Last updated: 2026-12-17 · after v0.21.0, Vite 8.3.8 for GHSA-p4f5-76q4-ffq7 (#vite-pin), no version change; 2026-12-15 · v0.21.0, one command list for the menus, shortcuts and assistant, the own titlebar and menu row decided by boot.js before the first paint, the macOS global menu from the list, Settings' Language model, Agents and Assistant, the Android host; 2026-12-11 · v0.20.0, the 26 family themes and the accent (Settings > Appearance), the interface size (Settings, Ctrl or Cmd with + - 0), the applications menu notice and switch for the AppImage, the About header; 2026-12-03 · v0.19.0, an extension that runs app.quit asks the person first (Not Now fails with -32002) and asks one quit question at a time (-32004); the `apps` permission for the action commands of app.run; Settings > About shows the third-party notices (views/notices.ts); 2026-11-10 · v0.16.2 the Switcher works again after a failed open; leaving Settings ends a hotkey recording and restores the hotkeys; 2026-11-09 · v0.16.0 the Demos section in Settings and the demo pages in the bundle (vite-demos.ts); 2026-11-03 · v0.9.9 Copyright 2026 NodeAgentc, Inc. and the licence in Settings, About; 2026-10-24 · by nodemode.ai in Settings, About; 2026-10-23 · Preferences' About line says Glass for the macOS 26 material; before it, checks only in the repository, releases through formcompiler, formsculpt fallback icon
+Current build version: v0.22.0
+Last updated: 2026-12-21 · v0.22.0, Settings in two panels and the family's menus (#prefs-rail); 2026-12-17 · after v0.21.0, Vite 8.3.8 for GHSA-p4f5-76q4-ffq7 (#vite-pin), no version change; 2026-12-15 · v0.21.0, one command list for the menus, shortcuts and assistant, the own titlebar and menu row decided by boot.js before the first paint, the macOS global menu from the list, Settings' Language model, Agents and Assistant, the Android host; 2026-12-11 · v0.20.0, the 26 family themes and the accent (Settings > Appearance), the interface size (Settings, Ctrl or Cmd with + - 0), the applications menu notice and switch for the AppImage, the About header; 2026-12-03 · v0.19.0, an extension that runs app.quit asks the person first (Not Now fails with -32002) and asks one quit question at a time (-32004); the `apps` permission for the action commands of app.run; Settings > About shows the third-party notices (views/notices.ts); 2026-11-10 · v0.16.2 the Switcher works again after a failed open; leaving Settings ends a hotkey recording and restores the hotkeys; 2026-11-09 · v0.16.0 the Demos section in Settings and the demo pages in the bundle (vite-demos.ts); 2026-11-03 · v0.9.9 Copyright 2026 NodeAgentc, Inc. and the licence in Settings, About; 2026-10-24 · by nodemode.ai in Settings, About; 2026-10-23 · Preferences' About line says Glass for the macOS 26 material; before it, checks only in the repository, releases through formcompiler, formsculpt fallback icon
 
 ---
 
@@ -275,6 +275,18 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - logged: v0.21.0 · 2026-12-15
 - Every provider call goes through one shell command, `engine`, with the engine command and its arguments, so the desktop shell and the Android app answer the same list. Options and agent rows update in place; a key is never put back into a field after it is kept.
 - The assistant sends only the commands that are enabled now and not marked `assistant: false` (window and edit commands, Quit), and stops after six rounds.
+
+## Settings in two panels, and the family's menus 2026-12-21 {#prefs-rail}
+
+- refers-to: src/prefs-rail.ts; src/select-menu.ts; src/menubar.ts; src/icons.ts :: gear; src/styles/app.css :: .pf-pair to .pf-port, .mb-list, .pick-pop
+- kind: decision
+- logged: v0.22.0 · 2026-12-21
+- Settings takes the family's shape: a rail of section tabs, the sections' own panel, and a wire from the chosen tab to a port on the panel. `settingsPair` reads the sections already in `.pf-body`, so prefs.ts keeps building them as before. The wire is redrawn in one animation frame and only when its path changes. A click mutes the scroll watcher for 700 ms so the mark does not run through the sections in between; at the end of the scroll the last section is the current one.
+- The rail folds to icons with its arrow, kept in `formtray.prefsRailCollapsed`, and is always icons under 720 px, where the window's title also hides because the menus need the room.
+- Menus are at most three quarters of the window high and show a fade with an arrow while there is more below. Alt or F10 reaches the bar, Alt and a menu's first letter opens it, Home, End and first letters move in it, Tab and Escape close it. The menu keys do nothing while a hotkey is being recorded.
+- Drop-down lists draw the same kind of menu, because the system's own popup ignores the theme on Linux and Windows. The `select` stays the control and still sends `input` and `change`. Android keeps the system's list.
+- The gear is FormDeck's.
+- The demos draw Settings at the new 900 x 640.
 
 ## Android host 2026-12-15 {#android-host}
 

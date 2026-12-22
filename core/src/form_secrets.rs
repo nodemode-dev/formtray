@@ -19,6 +19,7 @@ const NONCE: usize = 12;
 const KEY_BYTES: usize = 32;
 const FILE_NAME: &str = "secrets.sealed";
 const KEY_NAME: &str = "secrets.key";
+const KNOWN_NAME: &str = "keys.json";
 const INDEX: &str = ".names";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -230,6 +231,7 @@ pub enum Mode {
 struct Inner {
     mode: Option<Mode>,
     kr: Option<Keychain>,
+    held: BTreeMap<String, String>,
 }
 
 pub struct Store {
@@ -259,7 +261,7 @@ impl Store {
             key_file: None,
             aad: [b"form-secrets:".as_slice(), app_id.as_bytes()].concat(),
             android: None,
-            inner: Mutex::new(Inner { mode: None, kr: None }),
+            inner: Mutex::new(Inner { mode: None, kr: None, held: BTreeMap::new() }),
         };
         if let Some(raw) = android_key {
             if raw.len() != KEY_BYTES {
@@ -423,8 +425,67 @@ impl Store {
         Ok(())
     }
 
+    /// The saved names, each with the last four characters of its value ("" until it is first read). Only the
+    /// first call on a machine without the list asks the store for its names.
+    pub fn known(&self) -> Result<BTreeMap<String, String>> {
+        let kept = std::fs::read(self.data_dir.join(KNOWN_NAME)).ok().and_then(|raw| serde_json::from_slice::<BTreeMap<String, serde_json::Value>>(&raw).ok());
+        if let Some(map) = kept {
+            return Ok(map.into_iter().map(|(name, v)| (name, v["last4"].as_str().unwrap_or_default().to_string())).collect());
+        }
+        let map: BTreeMap<String, String> = self.names()?.into_iter().map(|name| (name, String::new())).collect();
+        self.known_put(&map);
+        Ok(map)
+    }
+
+    fn known_put(&self, map: &BTreeMap<String, String>) {
+        let out: BTreeMap<&String, serde_json::Value> = map.iter().map(|(name, last4)| (name, serde_json::json!({ "last4": last4 }))).collect();
+        let _ = write_private(&self.data_dir.join(KNOWN_NAME), &serde_json::to_vec_pretty(&out).unwrap_or_default(), false);
+    }
+
+    fn note(&self, name: &str, value: Option<&str>) {
+        let Ok(mut map) = self.known() else { return };
+        let ends = value.map(|v| if v.chars().count() < 12 { String::new() } else { v.chars().skip(v.chars().count() - 4).collect() });
+        if map.get(name) == ends.as_ref() {
+            return;
+        }
+        match ends {
+            Some(ends) => map.insert(name.to_string(), ends),
+            None => map.remove(name),
+        };
+        self.known_put(&map);
+    }
+
     pub fn get(&self, name: &str) -> Result<Option<String>> {
         check_name(name)?;
+        if let Some(value) = self.inner.lock().unwrap().held.get(name) {
+            return Ok(Some(value.clone()));
+        }
+        let value = self.fetch(name)?;
+        if let Some(v) = &value {
+            self.inner.lock().unwrap().held.insert(name.to_string(), v.clone());
+        }
+        self.note(name, value.as_deref());
+        Ok(value)
+    }
+
+    pub fn set(&self, name: &str, value: &str) -> Result<()> {
+        check_name(name)?;
+        self.inner.lock().unwrap().held.remove(name);
+        self.keep(name, value)?;
+        self.inner.lock().unwrap().held.insert(name.to_string(), value.to_string());
+        self.note(name, Some(value));
+        Ok(())
+    }
+
+    pub fn delete(&self, name: &str) -> Result<()> {
+        check_name(name)?;
+        self.inner.lock().unwrap().held.remove(name);
+        self.drop_from_store(name)?;
+        self.note(name, None);
+        Ok(())
+    }
+
+    fn fetch(&self, name: &str) -> Result<Option<String>> {
         let mut inner = self.inner.lock().unwrap();
         if self.mode_of(&mut inner) != Mode::Keychain {
             return Ok(self.read_map()?.get(name).cloned());
@@ -445,8 +506,7 @@ impl Store {
         Ok(value)
     }
 
-    pub fn set(&self, name: &str, value: &str) -> Result<()> {
-        check_name(name)?;
+    fn keep(&self, name: &str, value: &str) -> Result<()> {
         let mut inner = self.inner.lock().unwrap();
         if self.mode_of(&mut inner) == Mode::Keychain {
             let kr = inner.kr.as_ref().expect("keychain mode has a keychain");
@@ -460,8 +520,7 @@ impl Store {
         }
     }
 
-    pub fn delete(&self, name: &str) -> Result<()> {
-        check_name(name)?;
+    fn drop_from_store(&self, name: &str) -> Result<()> {
         let mut inner = self.inner.lock().unwrap();
         if self.mode_of(&mut inner) == Mode::Keychain {
             let kr = inner.kr.as_ref().expect("keychain mode has a keychain");
@@ -505,7 +564,7 @@ impl Store {
             return Ok(Some(kept));
         }
         self.set(name, value)?;
-        if self.get(name)?.as_deref() != Some(value) {
+        if self.fetch(name)?.as_deref() != Some(value) {
             return fail(format!("{name:?} could not be sealed; keep the plain copy"));
         }
         Ok(Some(value.to_string()))
@@ -538,6 +597,10 @@ pub fn set(name: &str, value: &str) -> Result<()> {
 
 pub fn delete(name: &str) -> Result<()> {
     store()?.delete(name)
+}
+
+pub fn known() -> Result<BTreeMap<String, String>> {
+    store()?.known()
 }
 
 pub fn names() -> Result<Vec<String>> {

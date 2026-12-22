@@ -2,8 +2,8 @@
 
 Living log of comment content and rationale for the Tauri shell. Source stays comment-free; read this first, then edit surgically.
 
-Current build version: v0.21.0
-Last updated: 2026-12-15 · v0.21.0, Settings built with its titlebar chosen before it paints, resizable on Linux and Windows, the engine command for providers, agents and the titlebar setting, the macOS global menu from the window's command list; 2026-12-11 · v0.20.0, the AppImage uses the system's Wayland libraries and writes its applications menu entry, the interface size (page zoom, panel and Settings sizes follow it, Interface Size in the tray menu); 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
+Current build version: v0.22.0
+Last updated: 2026-12-21 · v0.22.0, Settings is 900 by 640 (#settings-size); 2026-12-15 · v0.21.0, Settings built with its titlebar chosen before it paints, resizable on Linux and Windows, the engine command for providers, agents and the titlebar setting, the macOS global menu from the window's command list; 2026-12-11 · v0.20.0, the AppImage uses the system's Wayland libraries and writes its applications menu entry, the interface size (page zoom, panel and Settings sizes follow it, Interface Size in the tray menu); 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
 
 ---
 
@@ -241,6 +241,13 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - Settings is no longer in tauri.conf.json; `settings_window::build` makes it at start with `decorations` from the saved setting and an initialization script that sets `__FORMTRAY_CHROME__` (os, own, desktop), which boot.js reads before the first paint. Linux with Use the desktop's titlebar gets `decorations: true` and no glass; Linux without it and Windows get `decorations: false`, transparency and the own titlebar; macOS keeps its traffic lights and draws no menus.
 - A change to the setting saves it, destroys Settings and builds it again, because decorations chosen after load flash and do not move the menus; `rebuild_prefs` waits for the old window to be gone before it builds the new one.
 - Settings resizes on Linux and Windows (smallest 520 x 420 at 100%); macOS keeps its fixed size. The window permissions gain minimise, toggle maximise and is-maximised for the titlebar buttons.
+
+## Settings is 900 by 640 2026-12-21 {#settings-size}
+
+- refers-to: src/settings_window.rs :: SIZE, SMALLEST
+- kind: decision
+- logged: v0.22.0 · 2026-12-21
+- Settings has a rail of tabs beside its sections (frontend HASHOUT_LOG #prefs-rail), so it opens at 900 x 640 times the scale instead of 640 x 600, and its smallest size on Linux and Windows is 560 x 420.
 
 ## the macOS global menu 2026-12-15 {#app-menu}
 

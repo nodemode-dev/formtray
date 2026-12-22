@@ -2,6 +2,16 @@
 
 FormTray's releases. Earlier versions are recorded in the HASHOUT logs (`core`, `frontend`, `src-tauri`, `demo`, `demos/*`).
 
+## 0.22.0 · 2026-12-21
+
+### Improved
+
+- Settings has a rail of tabs beside its sections, joined by a wire, like the other Form apps. The arrow under the tabs folds them to icons. The window opens larger to fit both.
+- Menus work from the keyboard on Windows and Linux: Alt or F10 reaches them, Alt with a first letter opens one, and Home, End and first letters move in it. A long menu shows that there is more below.
+- Drop-down lists follow the theme, and long ones can be searched.
+- The settings button is the family's gear.
+- Opening Settings no longer reads your keys from the system keychain, so it does not ask for them. It shows the last four characters of a key once that key has been used.
+
 ## 0.21.0 · 2026-12-15
 
 FormTray comes to Android, and Settings gains menus, language models and agents.
