@@ -2,8 +2,8 @@
 
 Living log of comment content and rationale for the Tauri shell. Source stays comment-free; read this first, then edit surgically.
 
-Current build version: v0.22.0
-Last updated: 2026-12-21 · v0.22.0, Settings is 900 by 640 (#settings-size); 2026-12-15 · v0.21.0, Settings built with its titlebar chosen before it paints, resizable on Linux and Windows, the engine command for providers, agents and the titlebar setting, the macOS global menu from the window's command list; 2026-12-11 · v0.20.0, the AppImage uses the system's Wayland libraries and writes its applications menu entry, the interface size (page zoom, panel and Settings sizes follow it, Interface Size in the tray menu); 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
+Current build version: v0.22.1
+Last updated: 2026-12-23 · v0.22.1, no browser menu on right-click inside an extension (#browser-menu); 2026-12-21 · v0.22.0, Settings is 900 by 640 (#settings-size); 2026-12-15 · v0.21.0, Settings built with its titlebar chosen before it paints, resizable on Linux and Windows, the engine command for providers, agents and the titlebar setting, the macOS global menu from the window's command list; 2026-12-11 · v0.20.0, the AppImage uses the system's Wayland libraries and writes its applications menu entry, the interface size (page zoom, panel and Settings sizes follow it, Interface Size in the tray menu); 2026-12-03 · v0.19.0, quit_app quits the app off the main thread without holding the engine lock; the notices command, and THIRD-PARTY-NOTICES.txt among the bundle resources; 2026-11-10 · v0.16.2 the poller picks up prefs.json and usage.json changed outside the app; 2026-11-09 · v0.16.0 open_demo and the Demos submenu, demo windows close for real; 2026-11-03 · v0.9.9 the bundle names the publisher and the licence; 2026-10-22 · no shell change; bundles are built by formcompiler, not this repository's desktop.yml
 
 ---
 
@@ -18,6 +18,7 @@ src-tauri/
     ├── main.rs                on Linux the system's Wayland libraries first, then formtray_shell::run
     ├── system_wayland.rs      AppImage: start again with the system's libwayland in LD_PRELOAD
     ├── lib.rs                 state, commands, show and place, hotkeys, tray menu and refresh, appicon scheme, run loop
+    ├── browser_menu.rs        no browser menu on right-click inside an extension's frame
     ├── glass.rs               Liquid Glass, vibrancy, acrylic, css
     ├── keys.rs                is the Switcher's modifier still held
     └── theme.rs               taskbar light or dark, which tray image to use
@@ -248,6 +249,15 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - kind: decision
 - logged: v0.22.0 · 2026-12-21
 - Settings has a rail of tabs beside its sections (frontend HASHOUT_LOG #prefs-rail), so it opens at 900 x 640 times the scale instead of 640 x 600, and its smallest size on Linux and Windows is 560 x 420.
+
+## No browser menu inside an extension 2026-12-23 {#browser-menu}
+
+- refers-to: src/browser_menu.rs :: FRAMES; src/lib.rs :: run, the `browser-menu` plugin
+- kind: fix
+- logged: v0.22.1 · 2026-12-23
+- An extension's panel is a sandboxed frame that the page cannot reach, so `browser-menu.ts` (frontend HASHOUT_LOG #browser-menu) does nothing there. `browser_menu.rs` is the family file as it is, byte for byte: the same rule as a script for every frame of the window, which does nothing in the window's own page.
+- The script hangs on a plugin and not on a window builder, because the panel, the only window that shows extensions, is made from tauri.conf.json and has no builder here. Tauri adds a plugin's script to every window it makes, those from the config file too. The plugin has no commands, so it needs no permission entry, and the extension's sandbox is as it was.
+- A frame that may run no scripts keeps the browser's menu; FormTray's extension frames always may.
 
 ## the macOS global menu 2026-12-15 {#app-menu}
 

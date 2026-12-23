@@ -2,6 +2,12 @@
 
 FormTray's releases. Earlier versions are recorded in the HASHOUT logs (`core`, `frontend`, `src-tauri`, `demo`, `demos/*`).
 
+## 0.22.1 · 2026-12-23
+
+### Fixed
+
+- Right-clicking a FormTray window, or an extension's panel in it, no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields keep Cut, Copy and Paste.
+
 ## 0.22.0 · 2026-12-21
 
 ### Improved

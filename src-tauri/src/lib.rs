@@ -1,6 +1,7 @@
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod app_menu;
+mod browser_menu;
 mod extensions;
 mod glass;
 mod keys;
@@ -767,6 +768,11 @@ pub fn run() {
                         on_hotkey(app, shortcut);
                     }
                 })
+                .build(),
+        )
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("browser-menu")
+                .js_init_script_on_all_frames(browser_menu::FRAMES)
                 .build(),
         )
         .manage(Shell::default())
