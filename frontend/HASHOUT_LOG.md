@@ -298,7 +298,7 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - The menu stays only where text is typed, for Cut, Copy and Paste. `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those input types are left out by name. The family file also keeps it in an xterm terminal, because xterm moves its text box under the pointer and the menu there is Cut, Copy, Paste; FormTray has no terminal.
 - Android is skipped: a long press there selects text, and no browser menu exists.
 - The splash has no text field and no module, so its own script holds one line. The three demos open in app windows (`demos/<id>.html`, made from the committed demo builds by `vite-demos.ts`) and have text fields, so each demo's entry calls the shared module instead of the splash's line. The same builds are the browser demos, which behave the same.
-- An extension's frame is sandboxed without `allow-same-origin`, so the page cannot reach into it and the frame keeps the browser's menu. The sandbox is not loosened for this.
+- An extension's frame is sandboxed without `allow-same-origin`, so the page cannot reach into it. The shell covers it with a script for every frame (src-tauri HASHOUT_LOG #browser-menu); in the browser preview, which has no shell, the frame keeps the browser's menu. The sandbox is not loosened for this.
 
 ## Android host 2026-12-15 {#android-host}
 

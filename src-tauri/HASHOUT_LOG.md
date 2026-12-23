@@ -18,6 +18,7 @@ src-tauri/
     ├── main.rs                on Linux the system's Wayland libraries first, then formtray_shell::run
     ├── system_wayland.rs      AppImage: start again with the system's libwayland in LD_PRELOAD
     ├── lib.rs                 state, commands, show and place, hotkeys, tray menu and refresh, appicon scheme, run loop
+    ├── browser_menu.rs        no browser menu on right-click inside an extension's frame
     ├── glass.rs               Liquid Glass, vibrancy, acrylic, css
     ├── keys.rs                is the Switcher's modifier still held
     └── theme.rs               taskbar light or dark, which tray image to use
@@ -248,6 +249,15 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - kind: decision
 - logged: v0.22.0 · 2026-12-21
 - Settings has a rail of tabs beside its sections (frontend HASHOUT_LOG #prefs-rail), so it opens at 900 x 640 times the scale instead of 640 x 600, and its smallest size on Linux and Windows is 560 x 420.
+
+## No browser menu inside an extension 2026-12-23 {#browser-menu}
+
+- refers-to: src/browser_menu.rs :: FRAMES; src/lib.rs :: run, the `browser-menu` plugin
+- kind: fix
+- logged: v0.22.1 · 2026-12-23
+- An extension's panel is a sandboxed frame that the page cannot reach, so `browser-menu.ts` (frontend HASHOUT_LOG #browser-menu) does nothing there. `browser_menu.rs` is the family file as it is, byte for byte: the same rule as a script for every frame of the window, which does nothing in the window's own page.
+- The script hangs on a plugin and not on a window builder, because the panel, the only window that shows extensions, is made from tauri.conf.json and has no builder here. Tauri adds a plugin's script to every window it makes, those from the config file too. The plugin has no commands, so it needs no permission entry, and the extension's sandbox is as it was.
+- A frame that may run no scripts keeps the browser's menu; FormTray's extension frames always may.
 
 ## the macOS global menu 2026-12-15 {#app-menu}
 
