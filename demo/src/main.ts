@@ -1,4 +1,5 @@
 import { call, engine, on, onUiLog, VIEWS, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
+import { hideBrowserMenu } from "../../frontend/src/browser-menu";
 import { icons } from "../../frontend/src/icons";
 import { syncIdentity } from "../../frontend/src/ui";
 import { apps } from "../../frontend/src/views/apps";
@@ -12,6 +13,8 @@ import { mountConsole } from "./console";
 import { mountDesktop } from "./desktop";
 import { download, readFiles } from "./files";
 import { normalise, type Platform } from "./engine";
+
+hideBrowserMenu();
 
 type Pane = View | "prefs";
 const ALL: Pane[] = [...VIEWS, "prefs"];

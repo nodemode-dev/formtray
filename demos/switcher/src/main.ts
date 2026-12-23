@@ -2,8 +2,11 @@ import { call, engine, onUiLog, type Snapshot } from "../../../demo/src/bridge";
 import { mountConsole } from "../../../demo/src/console";
 import { ACTIONS, normalise, type Platform } from "../../../demo/src/engine";
 import { download } from "../../../demo/src/files";
+import { hideBrowserMenu } from "../../../frontend/src/browser-menu";
 import { prettyChord } from "../../../frontend/src/ui";
 import { chordOf, mountStage } from "./stage";
+
+hideBrowserMenu();
 
 const NAMES: Record<string, string> = {
   switcher: "Switcher",

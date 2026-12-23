@@ -1,6 +1,7 @@
 import "./android-host";
 import { registerCommands, syncAppCommands } from "./app-commands";
 import { call, native, on, VIEWS, type DesktopEntryStatus, type Prefs, type ShellInfo, type Snapshot, type View } from "./bridge";
+import { hideBrowserMenu } from "./browser-menu";
 import { onShortcut } from "./commands";
 import { createExtensions, loadListing, type Listing } from "./ext/host";
 import { chromeKind } from "./platform";
@@ -18,6 +19,7 @@ import { widgets } from "./views/widgets";
 import { windowsView } from "./views/windows";
 
 bootScale();
+hideBrowserMenu();
 bootTheme();
 mountSelectMenus();
 const params = new URLSearchParams(location.search);

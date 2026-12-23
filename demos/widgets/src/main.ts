@@ -1,7 +1,10 @@
 import { call, engine, type Prefs, type Snapshot, type Tile } from "../../../demo/src/bridge";
 import { download } from "../../../demo/src/files";
+import { hideBrowserMenu } from "../../../frontend/src/browser-menu";
 import { appIcon, el } from "../../../frontend/src/ui";
 import { mountStage } from "./stage";
+
+hideBrowserMenu();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 

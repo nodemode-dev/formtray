@@ -19,6 +19,7 @@ frontend/
     ├── bridge.ts              types, invoke and listen, browser preview data
     ├── ui.ts                  el, appIcon, appName, iconSrc, syncIdentity, viewBar, time words, chord words
     ├── icons.ts               inline currentColor svg
+    ├── browser-menu.ts        no browser menu on right-click, except where text is typed
     ├── styles/                tokens.css, layers.css, app.css
     └── views/                 switcher, stack, apps, windows, widgets, prefs, types
 ```
@@ -287,6 +288,17 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - Drop-down lists draw the same kind of menu, because the system's own popup ignores the theme on Linux and Windows. The `select` stays the control and still sends `input` and `change`. Android keeps the system's list.
 - The gear is FormDeck's.
 - The demos draw Settings at the new 900 x 640.
+
+## No browser menu on right-click 2026-12-23 {#browser-menu}
+
+- refers-to: src/browser-menu.ts; src/main.ts :: hideBrowserMenu; public/splash.html; demo/src/main.ts, demos/switcher/src/main.ts, demos/widgets/src/main.ts
+- kind: fix
+- logged: v0.22.1 · 2026-12-23
+- The windows are web pages, so a right-click opened the browser's own menu (Back, Refresh, Save as, Print). `browser-menu.ts` is the family file as it is, byte for byte. It listens on `document` in the bubble phase, so a handler of ours further in runs first.
+- The menu stays only where text is typed, for Cut, Copy and Paste. `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those input types are left out by name. The family file also keeps it in an xterm terminal, because xterm moves its text box under the pointer and the menu there is Cut, Copy, Paste; FormTray has no terminal.
+- Android is skipped: a long press there selects text, and no browser menu exists.
+- The splash has no text field and no module, so its own script holds one line. The three demos open in app windows (`demos/<id>.html`, made from the committed demo builds by `vite-demos.ts`) and have text fields, so each demo's entry calls the shared module instead of the splash's line. The same builds are the browser demos, which behave the same.
+- An extension's frame is sandboxed without `allow-same-origin`, so the page cannot reach into it and the frame keeps the browser's menu. The sandbox is not loosened for this.
 
 ## Android host 2026-12-15 {#android-host}
 
