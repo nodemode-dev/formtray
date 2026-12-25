@@ -102,20 +102,24 @@ fn candidate(app: &AppEntry, path: &Path) -> Option<PathBuf> {
         let text = std::fs::read_to_string(path).ok()?;
         let exec = text.lines().find_map(|l| l.trim().strip_prefix("Exec="))?;
         let program = PathBuf::from(exec_program(exec)?);
-        return app.matches_name(&stem(&program)).then(|| which(&program)).flatten();
+        return named(app, &program).then(|| which(&program)).flatten();
     }
-    if path.is_file() && (ext.is_empty() || ext == "appimage") {
-        let name = stem(path);
-        let base = name.split(['_', '-']).next().unwrap_or(&name).to_string();
-        if app.matches_name(&name) || (ext == "appimage" && app.matches_name(&base)) {
-            return Some(path.to_path_buf());
-        }
+    if path.is_file() && (ext.is_empty() || ext == "appimage") && named(app, path) {
+        return Some(path.to_path_buf());
     }
     None
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-fn exec_program(exec: &str) -> Option<String> {
+fn named(app: &AppEntry, program: &Path) -> bool {
+    let name = stem(program);
+    let base = name.split(['_', '-']).next().unwrap_or(&name);
+    let appimage = program.extension().is_some_and(|e| e.eq_ignore_ascii_case("appimage"));
+    app.matches_name(&name) || (appimage && app.matches_name(base))
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) fn exec_program(exec: &str) -> Option<String> {
     let Some(quoted) = exec.trim_start().strip_prefix('"') else {
         return exec.split_whitespace().next().map(str::to_string);
     };
