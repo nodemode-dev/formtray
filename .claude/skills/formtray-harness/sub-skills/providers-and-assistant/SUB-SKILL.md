@@ -15,7 +15,7 @@ Settings, Language model (also Go, Language Model in the menus):
 - Key: Keep key stores it, Remove key forgets it. The line under it says where keys are kept: the system keychain, an encrypted file whose key lives apart from it when there is no keychain, or on Android an encrypted file sealed by the Android Keystore. A key that cannot be read is reported as such, never treated as missing.
 - Your own OpenAI-compatible provider: name, address, model and key, then Add and use.
 
-FormTray reaches a provider only when the person lists its models or asks the assistant.
+FormTray reaches a provider only when the person lists its models or asks the assistant. The one exception is Ollama: when FormTray starts and when Settings opens, if there is no Ollama program, it checks whether Ollama answers at its address.
 
 ## The assistant
 

@@ -100,7 +100,7 @@ The board commands (`board.*`, `group.*`, `stack.*`, `app.hide`, `app.unhide`) n
 
 - `files.open`: available. formtray uses the window's own file picker (the webview's file chooser), with `accept` as the filter.
 - `files.save`: not available (-32003). formtray has no save dialog of its own (it carries no dialog plugin). The contract's fallback for such hosts (confirm the name in the app's own dialog, then save into the downloads folder) is not built in this version, so an extension that saves files cannot run here yet.
-- `net.fetch`: not available (-32003). formtray never reaches the network itself.
+- `net.fetch`: not available (-32003). formtray reaches the network only for its own language model providers, and never for an extension.
 
 ## Where extensions appear
 

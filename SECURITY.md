@@ -22,8 +22,10 @@ is fixed and credit you in the release notes, unless you would rather not be nam
 
 ## What counts
 
-FormTray runs on your own machine and never touches the network, so the things that
-matter most are the ways something outside it could get in:
+FormTray runs on your own machine and reaches the network only for a language model
+provider: when you list its models or ask the assistant, and, if there is no Ollama
+program, when it starts and when Settings opens, to see whether Ollama answers at its
+address. So the things that matter most are the ways something outside it could get in:
 
 - **Opening apps**: getting FormTray to launch a program that is not a Form app it
   found, for example through a crafted FormPortal install record or app bundle. On
@@ -35,7 +37,8 @@ matter most are the ways something outside it could get in:
   address the window uses.
 - **Files**: writing anywhere other than FormTray's own preferences, or writing to
   FormPortal's files, which it only reads.
-- **The network**: anything that makes FormTray reach the network.
+- **The network**: anything that makes FormTray reach the network at another time, or
+  send a provider's key anywhere but to that provider.
 
 Bugs that need someone to already control your machine, or to run a modified build
 of FormTray, are ordinary bugs: please open an issue for those.

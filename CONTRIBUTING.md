@@ -53,7 +53,8 @@ Markdown or an emoji in any tracked text. `./formtray test` runs every test laye
   `feat(core): ...`, `fix(discover): ...`, `docs(...)`. Leave the version alone; the
   maintainer bumps it when releasing.
 - FormTray opens and switches apps only; installing and updating stay in FormPortal.
-  It never touches the network, and it reads FormPortal's files without writing them.
+  It reaches the network only for a language model provider the person uses (and to see
+  whether Ollama answers), and it reads FormPortal's files without writing them.
 - Apple's and other vendors' names appear only to say which system material or
   platform is in use, or for compatibility. Never copy vendor help text, and never
   import or trace vendor icons (SF Symbols included).
