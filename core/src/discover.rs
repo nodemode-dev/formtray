@@ -100,16 +100,32 @@ fn candidate(app: &AppEntry, path: &Path) -> Option<PathBuf> {
     let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     if ext == "desktop" {
         let text = std::fs::read_to_string(path).ok()?;
-        let exec = text.lines().find_map(|l| l.strip_prefix("Exec="))?;
-        let program = exec.split_whitespace().next()?;
-        let program_stem = stem(Path::new(program));
-        return app.matches_name(&program_stem).then(|| PathBuf::from(program)).and_then(|p| which(&p));
+        let exec = text.lines().find_map(|l| l.trim().strip_prefix("Exec="))?;
+        let program = PathBuf::from(exec_program(exec)?);
+        return app.matches_name(&stem(&program)).then(|| which(&program)).flatten();
     }
     if path.is_file() && (ext.is_empty() || ext == "appimage") {
         let name = stem(path);
         let base = name.split(['_', '-']).next().unwrap_or(&name).to_string();
         if app.matches_name(&name) || (ext == "appimage" && app.matches_name(&base)) {
             return Some(path.to_path_buf());
+        }
+    }
+    None
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn exec_program(exec: &str) -> Option<String> {
+    let Some(quoted) = exec.trim_start().strip_prefix('"') else {
+        return exec.split_whitespace().next().map(str::to_string);
+    };
+    let mut program = String::new();
+    let mut chars = quoted.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => return Some(program),
+            '\\' => program.push(chars.next()?),
+            _ => program.push(c),
         }
     }
     None
