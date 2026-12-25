@@ -40,6 +40,7 @@ Run the same checks CI runs:
 ```sh
 (cd frontend && npm ci && npm audit && npm run typecheck && npm run build)
 cargo check --locked -p formtray-core -p formtray-cli
+cargo check --locked -p formtray
 cargo test --locked -p formtray-core -p formtray-cli
 ```
 

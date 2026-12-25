@@ -27,7 +27,7 @@ How changes to FormTray are made, checked and merged. The branch model is in `.d
 | Job | What it runs |
 |---|---|
 | `frontend` | `npm ci`, `npm audit`, `npm run typecheck`, `npm run build` in `frontend/` |
-| `rust` | `cargo check --locked -p formtray-core -p formtray-cli` |
+| `rust` | `cargo check --locked -p formtray-core -p formtray-cli`, then the interface build and `cargo check --locked -p formtray` for the desktop shell |
 | `test` | `./formtray test unit` (vitest), `./formtray test native` (cargo test), `./formtray test notices` |
 | `scripts` | `bash -n` over the launchers and scripts, and the em dash and emoji scan |
 
