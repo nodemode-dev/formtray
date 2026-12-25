@@ -645,12 +645,22 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+fn unknown_view(args: &[String]) -> Option<String> {
+    let at = args.iter().position(|a| a == "--view")?;
+    let views = VIEWS.join(", ");
+    match args.get(at + 1).filter(|v| !v.starts_with("--")) {
+        Some(view) if VIEWS.contains(&view.as_str()) => None,
+        Some(view) => Some(format!("There is no view called {view}. The views are {views}.")),
+        None => Some(format!("--view needs the name of a view. The views are {views}.")),
+    }
+}
+
 fn handle_args(app: &AppHandle, args: &[String], first: bool) {
-    if let Some(i) = args.iter().position(|a| a == "--view") {
-        if let Some(view) = args.get(i + 1) {
-            show_view(app, view, "command");
-            return;
-        }
+    if let Some(problem) = unknown_view(args) {
+        let _ = app.emit("notice", problem);
+    } else if let Some(view) = args.iter().position(|a| a == "--view").and_then(|i| args.get(i + 1)) {
+        show_view(app, view, "command");
+        return;
     }
     if args.iter().any(|a| a == "--prefs") {
         open_prefs(app);
@@ -820,6 +830,9 @@ fn desktop_entry_set(on: bool) -> serde_json::Value {
 
 pub fn run() {
     reveal::mark_launch();
+    if let Some(problem) = unknown_view(&std::env::args().collect::<Vec<String>>()) {
+        eprintln!("FormTray: {problem}");
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             handle_args(app, &argv, false);
