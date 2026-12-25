@@ -104,6 +104,19 @@ fn place(app: &AppHandle, window: &WebviewWindow, view: &str, logical: (f64, f64
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
+fn within_screen(app: &AppHandle, wanted: (f64, f64)) -> (f64, f64) {
+    const EDGE: f64 = 20.0;
+    const SMALLEST: (f64, f64) = (320.0, 180.0);
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|c| app.monitor_from_point(c.x, c.y).ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else { return wanted };
+    let room = monitor.work_area().size.to_logical::<f64>(monitor.scale_factor());
+    (wanted.0.min((room.width - EDGE).max(SMALLEST.0)), wanted.1.min((room.height - EDGE).max(SMALLEST.1)))
+}
+
 fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
     let scale = ui_scale::saved(app);
     let (w, h) = match view {
@@ -118,7 +131,7 @@ fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
         "stack" => (420.0, 452.0),
         _ => (920.0, 660.0),
     };
-    (w * scale, h * scale)
+    within_screen(app, (w * scale, h * scale))
 }
 
 fn fix_size(window: &WebviewWindow, logical: (f64, f64)) {
