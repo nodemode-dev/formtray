@@ -23,7 +23,7 @@ use serde::Serialize;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, IconMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, Monitor, PhysicalPosition, RunEvent, WebviewWindow, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -105,17 +105,22 @@ fn place(app: &AppHandle, window: &WebviewWindow, view: &str, logical: (f64, f64
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
-fn within_screen(app: &AppHandle, wanted: (f64, f64)) -> (f64, f64) {
-    const EDGE: f64 = 20.0;
-    const SMALLEST: (f64, f64) = (320.0, 180.0);
-    let monitor = app
-        .cursor_position()
+fn cursor_monitor(app: &AppHandle) -> Option<Monitor> {
+    app.cursor_position()
         .ok()
         .and_then(|c| app.monitor_from_point(c.x, c.y).ok().flatten())
-        .or_else(|| app.primary_monitor().ok().flatten());
-    let Some(monitor) = monitor else { return wanted };
+        .or_else(|| app.primary_monitor().ok().flatten())
+}
+
+fn within(monitor: &Monitor, wanted: (f64, f64)) -> (f64, f64) {
+    const EDGE: f64 = 20.0;
+    const SMALLEST: (f64, f64) = (320.0, 180.0);
     let room = monitor.work_area().size.to_logical::<f64>(monitor.scale_factor());
     (wanted.0.min((room.width - EDGE).max(SMALLEST.0)), wanted.1.min((room.height - EDGE).max(SMALLEST.1)))
+}
+
+fn within_screen(app: &AppHandle, wanted: (f64, f64)) -> (f64, f64) {
+    cursor_monitor(app).map_or(wanted, |m| within(&m, wanted))
 }
 
 fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
@@ -325,11 +330,7 @@ fn open_prefs(app: &AppHandle) {
         }
         broadcast(app);
         let _ = app.emit_to("prefs", "view:shown", "menu");
-        let showing = w.is_visible().unwrap_or(false);
         settings_window::fit(&w, ui_scale::saved(app));
-        if !showing {
-            let _ = w.center();
-        }
         let _ = w.unminimize();
         let _ = w.show();
         raise(&w);
