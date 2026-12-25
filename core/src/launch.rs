@@ -24,7 +24,11 @@ pub const HOSTED_ENV_VALUE: &str = "1";
 
 fn detached(mut command: Command) -> Result<(), LaunchError> {
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    command.spawn().map(|_| ()).map_err(|e| LaunchError::Failed(e.to_string()))
+    let mut child = command.spawn().map_err(|e| LaunchError::Failed(e.to_string()))?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 pub fn open(app: &AppEntry, path: Option<&Path>, running: &[u32], guard: &mut dyn FnMut(&Path) -> Result<(), LaunchError>) -> Result<(), LaunchError> {

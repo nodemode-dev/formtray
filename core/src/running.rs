@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System, UpdateKind};
+use sysinfo::{ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, RefreshKind, System, UpdateKind};
 
 use crate::registry::{AppEntry, Registry};
 
@@ -30,7 +30,7 @@ impl Watcher {
         self.system.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet));
         let mut out: HashMap<String, Running> = HashMap::new();
         for (pid, process) in self.system.processes() {
-            if process.thread_kind().is_some() {
+            if process.thread_kind().is_some() || process.status() == ProcessStatus::Zombie {
                 continue;
             }
             let Some(app) = registry.apps.iter().find(|a| owns(a, process.exe(), &process.name().to_string_lossy())) else {
