@@ -250,6 +250,38 @@ The launch punch list (2026-11-03): the About of a downloaded app says NodeAgent
 - logged: v0.22.0 · 2026-12-21
 - Settings has a rail of tabs beside its sections (frontend HASHOUT_LOG #prefs-rail), so it opens at 900 x 640 times the scale instead of 640 x 600, and its smallest size on Linux and Windows is 560 x 420.
 
+## Windows stay inside the screen 2026-12-25 {#within-screen}
+
+- refers-to: src/lib.rs :: cursor_monitor, within, within_screen, panel_size
+- kind: fix
+- logged: v0.22.2 · 2026-12-25
+- A panel's size is its design size times the interface size, but never more than the work area less 10 px on each side, which is also the gap `place` keeps under the Stack. The panels cannot be resized by hand, so anything past the edge was out of reach. Inside a smaller panel the lists scroll and the Switcher shrinks its icons (frontend HASHOUT_LOG #switcher-fit). The floor of 320 x 180 only guards against a monitor that reports no size.
+- refers-to: src/settings_window.rs :: fit, settle, TITLEBAR; src/lib.rs :: open_prefs
+- kind: fix
+- logged: v0.22.2 · 2026-12-25
+- Settings follows the same limit on the monitor it is on, and so does its smallest size, or a small screen could not hold it at 200%. With the desktop's titlebar 48 px are kept for the bar, because the size set is the inside of the window.
+- `settle` places Settings from the size it was just given instead of calling `center()`: on Linux a hidden window does not know its size yet, so `center()` put it down and to the right, partly off a 1366 x 768 screen even at 100%. An open Settings that grows with the interface size is moved only as far as needed.
+- refers-to: tauri.conf.json :: the panel window's `resizable`
+- kind: warning-context
+- logged: v0.22.2 · 2026-12-25
+- The panel is declared resizable though no one can resize it: `fix_size` sets its smallest and largest size to the wanted one before each show. Declared `resizable: false`, tao puts that back at the first configure event on Linux, and GTK keeps such a window at least as large as its declared 920 x 660, so a Switcher or Stack shown first after the start was that large and hung off the screen. This is the kept width the first entry of this log's `show_view, panel_size, place` saw under Xvfb.
+
+## Open at Login shows the system's answer 2026-12-25 {#login}
+
+- refers-to: src/lib.rs :: read_login, login_program, set_login, save_prefs, open_prefs, setup
+- kind: decision
+- logged: v0.22.2 · 2026-12-25
+- The tick and the switch came from prefs.json, so they stayed on after the login item was removed or could not be written. The login item is now read at start and when Settings opens, and the preference follows it. FormTray never writes an item back that someone removed: removing it in the system's own settings is an answer too.
+- On macOS and Linux an item whose program no longer exists is written again for the running app, since that is what moving the app leaves behind. One that points at another copy that is still there is left alone, or two copies would take it from each other at every start. Windows keeps the item in the registry and its path is not read here.
+- `save_prefs` sets the login item first and the preferences after. When the item fails, the rest of the change is still saved with the old choice, and the message says why; when the file fails, the item goes back.
+
+## A wrong name after --view 2026-12-25 {#view-name}
+
+- refers-to: src/lib.rs :: unknown_view, handle_args, run
+- kind: fix
+- logged: v0.22.2 · 2026-12-25
+- On Wayland the views are bound to keys as `formtray --view <name>`, so a typing mistake was a key that did nothing. The five names now go to the terminal and to the window's own message, and FormTray opens the view it would have opened without `--view`. The terminal line is printed at the top of `run`, before the single instance plugin hands the arguments to the running FormTray and ends this process.
+
 ## No browser menu inside an extension 2026-12-23 {#browser-menu}
 
 - refers-to: src/browser_menu.rs :: FRAMES; src/lib.rs :: run, the `browser-menu` plugin
