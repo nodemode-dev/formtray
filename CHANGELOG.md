@@ -2,6 +2,26 @@
 
 FormTray's releases. Earlier versions are recorded in the HASHOUT logs (`core`, `frontend`, `src-tauri`, `demo`, `demos/*`).
 
+## 0.22.2 · 2026-12-25
+
+### New
+
+- FormTray lists twelve more Form apps: FormLedger, FormCite, FormBlocks, FormChem, FormShot, FormAvatar, FormDepth, FormSocial, FormLingo, FormMark, FormAnything and form.ext.
+
+### Improved
+
+- When Open at Login cannot be turned on or off, a message says why.
+- `formtray --view` with a name that is not a view names the five views and opens FormTray, instead of doing nothing.
+- The documents say exactly when FormTray goes on the network, including its check for Ollama when it starts and when Settings opens.
+
+### Fixed
+
+- Linux: an app that was quit no longer stays shown as open, and opening it again starts one copy.
+- Linux: an AppImage in any folder is found through its applications menu entry, also with a version in its file name or a space in its path.
+- Panels and Settings stay inside the screen at every interface size. In a smaller panel the lists scroll and the Switcher draws its icons smaller.
+- Linux: Settings opens in the middle of the screen, and the Switcher and the Stack have their right size the first time they are shown.
+- Open at Login shows what the system does. It no longer stays ticked after the login item was removed, and on macOS and Linux it is written again after FormTray was moved.
+
 ## 0.22.1 · 2026-12-23
 
 ### Fixed
