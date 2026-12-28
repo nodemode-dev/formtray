@@ -16,7 +16,7 @@ How changes to FormTray are made, checked and merged. The branch model is in `.d
 - **Notices:** a new dependency, binary, font or data file gets a row in `NOTICE.md` first, and a changed lock file means `python3 setup/notices.py` regenerates `THIRD-PARTY-NOTICES.txt` in the same pull request.
 - **Trademarks:** vendor names only to say which system material or platform is meant; never copy vendor text or icons.
 - **Versions** are written `vX.Y.Z` with dots.
-- **Commits** are authored and committed by `nodemode-ai <mackin@nodemode.ai>`, with no attribution trailers.
+- **Commits** carry no attribution trailers. nodemode-ai's own work is authored and committed by `nodemode-ai <mackin@nodemode.ai>`; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased.
 - **Characters:** no emoji anywhere and no em dash in markdown; CI checks both.
 - **Tests** live in `frontend/tests/unit/`, `core/tests/`, `cli/tests/` and `setup/tests/`; `docs/TESTING.md` says what a test must do to be accepted. New tests only when the owner asks.
 
