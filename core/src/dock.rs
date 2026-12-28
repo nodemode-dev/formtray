@@ -91,7 +91,11 @@ pub fn rows(providers: &Providers) -> Vec<Row> {
 
 fn quiet(mut command: Command) -> Result<(), String> {
     command.current_dir(home()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-    command.spawn().map(|_| ()).map_err(|e| e.to_string())
+    let mut child = command.spawn().map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 fn program(exe: &Path) -> Command {

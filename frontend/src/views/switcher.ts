@@ -29,6 +29,7 @@ export function switcher(): ViewModule {
 
   function build() {
     order = candidates(ctx.snap);
+    strip.style.setProperty("--cells", String(Math.max(1, order.length)));
     const keep = new Set(order.map((a) => a.id));
     for (const [id, cell] of cells) {
       if (!keep.has(id)) {

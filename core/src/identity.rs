@@ -295,7 +295,7 @@ pub mod linux {
             let Ok(entries) = std::fs::read_dir(&dir) else { continue };
             for file in entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "desktop")) {
                 let Ok(text) = std::fs::read_to_string(&file) else { continue };
-                let exec = text.lines().find_map(|l| l.trim().strip_prefix("Exec=")).and_then(|e| e.split_whitespace().next()).map(|p| stem(Path::new(p.trim_matches('"'))));
+                let exec = text.lines().find_map(|l| l.trim().strip_prefix("Exec=")).and_then(crate::discover::exec_program).map(|p| stem(Path::new(&p)));
                 let hit = exec.as_deref().is_some_and(|e| e == program_stem || app.matches_name(e)) || app.matches_name(&stem(&file));
                 if hit {
                     return Some(parse(&text));

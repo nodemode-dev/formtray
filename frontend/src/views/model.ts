@@ -355,7 +355,7 @@ export function modelSections(ctx: Ctx, field: (label: string, control: HTMLElem
   missingHead.hidden = true;
   return {
     model: [
-      field("Provider", pick, "OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own. FormTray reaches a provider only when you list its models or ask the assistant."),
+      field("Provider", pick, "OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own. FormTray reaches a provider only when you list its models or ask the assistant, and checks on its own only whether Ollama answers."),
       field("Address", url),
       field("Model", modelControl),
       field("Key", keyControl),

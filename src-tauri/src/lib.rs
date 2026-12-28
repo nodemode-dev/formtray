@@ -13,6 +13,7 @@ mod theme;
 mod ui_scale;
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -22,7 +23,7 @@ use serde::Serialize;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, IconMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, WebviewWindow, WindowEvent};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, Monitor, PhysicalPosition, RunEvent, WebviewWindow, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -104,6 +105,24 @@ fn place(app: &AppHandle, window: &WebviewWindow, view: &str, logical: (f64, f64
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
+fn cursor_monitor(app: &AppHandle) -> Option<Monitor> {
+    app.cursor_position()
+        .ok()
+        .and_then(|c| app.monitor_from_point(c.x, c.y).ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten())
+}
+
+fn within(monitor: &Monitor, wanted: (f64, f64)) -> (f64, f64) {
+    const EDGE: f64 = 20.0;
+    const SMALLEST: (f64, f64) = (320.0, 180.0);
+    let room = monitor.work_area().size.to_logical::<f64>(monitor.scale_factor());
+    (wanted.0.min((room.width - EDGE).max(SMALLEST.0)), wanted.1.min((room.height - EDGE).max(SMALLEST.1)))
+}
+
+fn within_screen(app: &AppHandle, wanted: (f64, f64)) -> (f64, f64) {
+    cursor_monitor(app).map_or(wanted, |m| within(&m, wanted))
+}
+
 fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
     let scale = ui_scale::saved(app);
     let (w, h) = match view {
@@ -118,7 +137,7 @@ fn panel_size(app: &AppHandle, view: &str) -> (f64, f64) {
         "stack" => (420.0, 452.0),
         _ => (920.0, 660.0),
     };
-    (w * scale, h * scale)
+    within_screen(app, (w * scale, h * scale))
 }
 
 fn fix_size(window: &WebviewWindow, logical: (f64, f64)) {
@@ -306,13 +325,12 @@ fn on_hotkey(app: &AppHandle, shortcut: &Shortcut) {
 fn open_prefs(app: &AppHandle) {
     hide_panels(app);
     if let Some(w) = panel(app, "prefs") {
+        if read_login(app) {
+            refresh_tray(app);
+        }
         broadcast(app);
         let _ = app.emit_to("prefs", "view:shown", "menu");
-        let showing = w.is_visible().unwrap_or(false);
         settings_window::fit(&w, ui_scale::saved(app));
-        if !showing {
-            let _ = w.center();
-        }
         let _ = w.unminimize();
         let _ = w.show();
         raise(&w);
@@ -382,14 +400,65 @@ fn check_updates(app: &AppHandle) -> Result<(), String> {
     with_engine(app, |e| e.open("formportal")).map(|_| ()).map_err(|e| format!("{e}. Install FormPortal to check for updates."))
 }
 
-fn sync_login(app: &AppHandle, on: bool) {
+fn set_login(app: &AppHandle, on: bool) -> Result<(), String> {
     let launcher = app.autolaunch();
-    let now = launcher.is_enabled().unwrap_or(false);
-    if on && !now {
-        let _ = launcher.enable();
-    } else if !on && now {
-        let _ = launcher.disable();
+    if launcher.is_enabled().unwrap_or(false) == on {
+        return Ok(());
     }
+    if on {
+        launcher.enable().map_err(|e| format!("Open at Login could not be turned on: {e}"))
+    } else {
+        launcher.disable().map_err(|e| format!("Open at Login could not be turned off: {e}"))
+    }
+}
+
+fn login_program(app: &AppHandle) -> Option<PathBuf> {
+    let home = app.path().home_dir().ok()?;
+    let name = &app.package_info().name;
+    let program = if cfg!(target_os = "macos") {
+        let entry = std::fs::read_to_string(home.join(format!("Library/LaunchAgents/{name}.plist"))).ok()?;
+        let arguments = entry.split_once("<key>ProgramArguments</key>")?.1;
+        PathBuf::from(arguments.split_once("<string>")?.1.split_once("</string>")?.0)
+    } else if cfg!(target_os = "linux") {
+        let entry = std::fs::read_to_string(home.join(format!(".config/autostart/{name}.desktop"))).ok()?;
+        let command = entry.lines().find_map(|l| l.strip_prefix("Exec="))?;
+        PathBuf::from(command.trim_end().strip_suffix(BACKGROUND_FLAG)?.trim_end())
+    } else {
+        return None;
+    };
+    program.is_absolute().then_some(program)
+}
+
+fn read_login(app: &AppHandle) -> bool {
+    let launcher = app.autolaunch();
+    let Ok(mut on) = launcher.is_enabled() else { return false };
+    if on && login_program(app).is_some_and(|p| !p.exists()) {
+        on = launcher.enable().is_ok();
+    }
+    with_engine(app, |e| {
+        if e.prefs.open_at_login == on {
+            return false;
+        }
+        let mut prefs = e.prefs.clone();
+        prefs.open_at_login = on;
+        e.set_prefs(prefs).is_ok()
+    })
+}
+
+fn save_prefs(app: &AppHandle, mut prefs: Prefs) -> Result<(), String> {
+    let before = with_engine(app, |e| e.prefs.open_at_login);
+    let asked = prefs.open_at_login != before;
+    let login = if asked { set_login(app, prefs.open_at_login) } else { Ok(()) };
+    if login.is_err() {
+        prefs.open_at_login = before;
+    }
+    if let Err(e) = with_engine(app, |e| e.set_prefs(prefs)) {
+        if asked {
+            let _ = set_login(app, before);
+        }
+        return Err(e.to_string());
+    }
+    login
 }
 
 fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
@@ -531,15 +600,13 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 refresh_tray(app);
             }
             "login" => {
-                let on = !with_engine(app, |e| e.prefs.open_at_login);
-                let prefs = with_engine(app, |e| {
-                    let mut p = e.prefs.clone();
-                    p.open_at_login = on;
-                    let _ = e.set_prefs(p.clone());
-                    p
-                });
-                sync_login(app, prefs.open_at_login);
+                let mut prefs = with_engine(app, |e| e.prefs.clone());
+                prefs.open_at_login = !prefs.open_at_login;
+                if let Err(e) = save_prefs(app, prefs) {
+                    let _ = app.emit("notice", e);
+                }
                 broadcast(app);
+                refresh_tray(app);
             }
             "quit" => app.exit(0),
             "zoom-in" | "zoom-out" | "zoom-reset" => {
@@ -579,12 +646,22 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+fn unknown_view(args: &[String]) -> Option<String> {
+    let at = args.iter().position(|a| a == "--view")?;
+    let views = VIEWS.join(", ");
+    match args.get(at + 1).filter(|v| !v.starts_with("--")) {
+        Some(view) if VIEWS.contains(&view.as_str()) => None,
+        Some(view) => Some(format!("There is no view called {view}. The views are {views}.")),
+        None => Some(format!("--view needs the name of a view. The views are {views}.")),
+    }
+}
+
 fn handle_args(app: &AppHandle, args: &[String], first: bool) {
-    if let Some(i) = args.iter().position(|a| a == "--view") {
-        if let Some(view) = args.get(i + 1) {
-            show_view(app, view, "command");
-            return;
-        }
+    if let Some(problem) = unknown_view(args) {
+        let _ = app.emit("notice", problem);
+    } else if let Some(view) = args.iter().position(|a| a == "--view").and_then(|i| args.get(i + 1)) {
+        show_view(app, view, "command");
+        return;
     }
     if args.iter().any(|a| a == "--prefs") {
         open_prefs(app);
@@ -632,13 +709,11 @@ async fn quit_app(app: AppHandle, id: String) -> Result<(), String> {
 
 #[tauri::command]
 fn set_prefs(app: AppHandle, prefs: Prefs) -> Result<Snapshot, String> {
-    let login = prefs.open_at_login;
-    with_engine(&app, |e| e.set_prefs(prefs)).map_err(|e| e.to_string())?;
-    sync_login(&app, login);
+    let saved = save_prefs(&app, prefs);
     register_hotkeys(&app);
     broadcast(&app);
     refresh_tray(&app);
-    Ok(with_engine(&app, |e| e.snapshot()))
+    saved.map(|_| with_engine(&app, |e| e.snapshot()))
 }
 
 #[tauri::command]
@@ -756,6 +831,9 @@ fn desktop_entry_set(on: bool) -> serde_json::Value {
 
 pub fn run() {
     reveal::mark_launch();
+    if let Some(problem) = unknown_view(&std::env::args().collect::<Vec<String>>()) {
+        eprintln!("FormTray: {problem}");
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             handle_args(app, &argv, false);
@@ -849,6 +927,7 @@ pub fn run() {
             if let Err(e) = formtray_core::ops::configure_secrets(None) {
                 eprintln!("FormTray: {e}");
             }
+            read_login(&handle);
             let desktop = with_engine(&handle, |e| e.prefs.desktop_titlebar);
             settings_window::build(&handle, desktop)?;
             register_hotkeys(&handle);

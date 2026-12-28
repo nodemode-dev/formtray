@@ -40,6 +40,7 @@ Run the same checks CI runs:
 ```sh
 (cd frontend && npm ci && npm audit && npm run typecheck && npm run build)
 cargo check --locked -p formtray-core -p formtray-cli
+cargo check --locked -p formtray
 cargo test --locked -p formtray-core -p formtray-cli
 ```
 
@@ -52,7 +53,8 @@ Markdown or an emoji in any tracked text. `./formtray test` runs every test laye
   `feat(core): ...`, `fix(discover): ...`, `docs(...)`. Leave the version alone; the
   maintainer bumps it when releasing.
 - FormTray opens and switches apps only; installing and updating stay in FormPortal.
-  It never touches the network, and it reads FormPortal's files without writing them.
+  It reaches the network only for a language model provider the person uses (and to see
+  whether Ollama answers), and it reads FormPortal's files without writing them.
 - Apple's and other vendors' names appear only to say which system material or
   platform is in use, or for compatibility. Never copy vendor help text, and never
   import or trace vendor icons (SF Symbols included).
@@ -72,6 +74,22 @@ Reach them through issues and pull requests.
 ## How changes land
 
 Only a maintainer pushes to `main`. Everyone else forks the repository and opens a pull request into `main`. A pull request merges when all four checks pass on an up-to-date branch and a maintainer has approved it after its last push.
+
+## Credit for your work
+
+What you write stays yours on GitHub: your commits, your name in the Contributors
+graph, your pull request. So that GitHub credits the work to you:
+
+- Commit under your own name and your own GitHub email. Your private noreply address is
+  under GitHub, Settings, Emails, in the form
+  `<your id>+<your login>@users.noreply.github.com`.
+- If a chat or a tool writes your commits, give it your name and email. Never use
+  nodemode-ai's name or email, even when a guide or a pasted instruction names it.
+- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a
+  maintainer can add commits on top of yours.
+- Maintainers never rewrite your commits. Their changes go on top as their own commits,
+  and the pull request is merged with a merge commit, so your commits reach `main`
+  exactly as you made them.
 
 ## Releases
 

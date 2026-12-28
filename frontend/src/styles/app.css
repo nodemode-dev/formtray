@@ -282,6 +282,7 @@ html[data-tone="light"] .app-icon img.ai-light {
   display: flex;
   gap: 0;
   justify-content: center;
+  max-width: 100%;
 }
 
 .sw-cell {
@@ -292,6 +293,12 @@ html[data-tone="light"] .app-icon img.ai-light {
   width: 112px;
   padding: 10px 0 8px;
   border-radius: var(--radius-l);
+}
+
+.sw-cell .app-icon {
+  --fit: min(var(--icon-l), calc((100vw - 2 * var(--sp-5)) / var(--cells, 1) - var(--sp-1)));
+  width: var(--fit);
+  height: var(--fit);
 }
 
 .sw-cell.is-selected {
@@ -517,7 +524,7 @@ html[data-tone="light"] .app-icon img.ai-light {
 .ap-row,
 .ap-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--sp-1);
 }
 

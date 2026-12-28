@@ -4,10 +4,11 @@ use std::sync::{Mutex, MutexGuard};
 
 use formtray_core::{prefs, Engine, Prefs, Registry, Tile, Usage};
 
-const ORDER: [&str; 35] = [
+const ORDER: [&str; 47] = [
     "formvis", "formlit", "formpath", "formdam", "formref", "formcut", "formvfx", "formencoder", "formwav", "formdesign", "formpdf", "formdeck",
     "formmd", "formsculpt", "formsurface", "formweb", "format", "formcel", "formtxt", "formbench", "formmcp", "formskills", "formportal",
     "formtools", "formfabric", "formmorpheus", "formcraft", "formpromo", "formrig", "formcad", "formpublisher", "formnet", "formslot", "formsubstrate", "formrec",
+    "formledger", "formcite", "formblocks", "formchem", "formshot", "formavatar", "formdepth", "formsocial", "formlingo", "formmark", "formanything", "formext",
 ];
 
 static ENV: Mutex<()> = Mutex::new(());
@@ -40,7 +41,7 @@ impl Drop for Config {
 }
 
 #[test]
-fn the_registry_yields_the_35_apps_in_order() {
+fn the_registry_yields_the_47_apps_in_order() {
     let registry = Registry::load();
     let ids: Vec<&str> = registry.apps.iter().map(|a| a.id.as_str()).collect();
     assert_eq!(ids, ORDER);

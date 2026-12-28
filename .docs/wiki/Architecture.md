@@ -30,7 +30,7 @@ FormTray is one Rust engine with three hosts. The engine (`formtray-core`) knows
 1. The engine is the only owner of state. Views render a snapshot and send commands; they never keep a second copy of preferences or running state.
 2. Every user action is a command in the one list, so the menus, shortcuts, Android's menu row and the Assistant stay in step.
 3. A new Form app is one entry in `core/data/apps.json`; it shows only once its release wave opens or FormPortal's catalogue lists it as released.
-4. FormTray reads FormPortal's data and never writes it, and reaches the network only for a language model provider the person chose.
+4. FormTray reads FormPortal's data and never writes it, and reaches the network only for a language model provider the person chose, or to check for the Agents list whether Ollama answers at its address.
 
 ## Related
 

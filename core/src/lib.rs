@@ -349,8 +349,8 @@ impl Engine {
             hotkeys::parse(&hotkeys::normalise(chord)).map_err(|m| std::io::Error::new(std::io::ErrorKind::InvalidInput, m))?;
         }
         let relocate = prefs.locations != self.prefs.locations;
+        prefs.save()?;
         self.prefs = prefs;
-        self.prefs.save()?;
         self.seen[0] = stamp("prefs.json");
         if relocate {
             self.rediscover();

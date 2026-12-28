@@ -22,7 +22,7 @@ FormTray has **no MCP server** and no agent dock. Agents reach it in three other
 
 **Outside agents** (Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity) use FormTray through a shell: `./formtray cli list --json`, `./formtray cli open <app>` and the rest. There is nothing to register in a client's MCP settings.
 
-**Network.** FormTray reaches the network only when the person lists a provider's models or asks the Assistant, and then only that provider's address. A key is sent only to its provider.
+**Network.** FormTray reaches the network only when the person lists a provider's models or asks the Assistant, and then only that provider's address. The one exception is the Agents list: when FormTray starts and when Settings opens, if there is no Ollama program, it checks whether Ollama answers at its address, which is this computer unless the person changed it. A key is sent only to its provider.
 
 ## The contract
 

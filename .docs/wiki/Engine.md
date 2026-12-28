@@ -24,7 +24,7 @@
 
 ## How it works
 
-At start the engine reads the registry and preferences, then looks for every app: FormPortal's install record first, then the search roots of the system plus the folders listed under Settings, Where to Look, matching each bundle by every identifier and name the app has shipped under. Unreleased and non-family apps never show. Opening an app resolves its program, verifies it when FormPortal installed it, starts it with the hosted flag (or focuses it when it already runs), and records the use for Recent. A watcher refreshes running state, and every host asks for a snapshot after a change.
+At start the engine reads the registry and preferences, then looks for every app: FormPortal's install record first, then the search roots of the system plus the folders listed under Settings, Where to Look, matching each bundle by every identifier and name the app has shipped under. Unreleased and non-family apps never show. Opening an app resolves its program, verifies it when FormPortal installed it (on Linux and Windows; macOS does not make this check), starts it with the hosted flag (or focuses it when it already runs), and records the use for Recent. A watcher refreshes running state, and every host asks for a snapshot after a change.
 
 Hotkeys come from `core/src/hotkeys.rs`: seven actions (`switcher`, `summon` and `view-switcher` to `view-widgets`) with defaults per system that avoid each system's reserved chords. `set_hotkey` refuses a chord that clashes with a reserved one or another action, with the reason.
 

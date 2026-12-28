@@ -2,8 +2,8 @@
 
 Living log of comment content and rationale for the interface. Source stays comment-free; read this first, then edit surgically.
 
-Current build version: v0.22.1
-Last updated: 2026-12-23 · v0.22.1, no browser menu on right-click (#browser-menu); 2026-12-21 · v0.22.0, Settings in two panels and the family's menus (#prefs-rail); 2026-12-17 · after v0.21.0, Vite 8.3.8 for GHSA-p4f5-76q4-ffq7 (#vite-pin), no version change; 2026-12-15 · v0.21.0, one command list for the menus, shortcuts and assistant, the own titlebar and menu row decided by boot.js before the first paint, the macOS global menu from the list, Settings' Language model, Agents and Assistant, the Android host; 2026-12-11 · v0.20.0, the 26 family themes and the accent (Settings > Appearance), the interface size (Settings, Ctrl or Cmd with + - 0), the applications menu notice and switch for the AppImage, the About header; 2026-12-03 · v0.19.0, an extension that runs app.quit asks the person first (Not Now fails with -32002) and asks one quit question at a time (-32004); the `apps` permission for the action commands of app.run; Settings > About shows the third-party notices (views/notices.ts); 2026-11-10 · v0.16.2 the Switcher works again after a failed open; leaving Settings ends a hotkey recording and restores the hotkeys; 2026-11-09 · v0.16.0 the Demos section in Settings and the demo pages in the bundle (vite-demos.ts); 2026-11-03 · v0.9.9 Copyright 2026 NodeAgentc, Inc. and the licence in Settings, About; 2026-10-24 · by nodemode.ai in Settings, About; 2026-10-23 · Preferences' About line says Glass for the macOS 26 material; before it, checks only in the repository, releases through formcompiler, formsculpt fallback icon
+Current build version: v0.22.2
+Last updated: 2026-12-25 · v0.22.2, the Switcher and the Apps grid fit a smaller panel (#switcher-fit), the login switch takes the shell's answer (#login-switch); 2026-12-23 · v0.22.1, no browser menu on right-click (#browser-menu); 2026-12-21 · v0.22.0, Settings in two panels and the family's menus (#prefs-rail); 2026-12-17 · after v0.21.0, Vite 8.3.8 for GHSA-p4f5-76q4-ffq7 (#vite-pin), no version change; 2026-12-15 · v0.21.0, one command list for the menus, shortcuts and assistant, the own titlebar and menu row decided by boot.js before the first paint, the macOS global menu from the list, Settings' Language model, Agents and Assistant, the Android host; 2026-12-11 · v0.20.0, the 26 family themes and the accent (Settings > Appearance), the interface size (Settings, Ctrl or Cmd with + - 0), the applications menu notice and switch for the AppImage, the About header; 2026-12-03 · v0.19.0, an extension that runs app.quit asks the person first (Not Now fails with -32002) and asks one quit question at a time (-32004); the `apps` permission for the action commands of app.run; Settings > About shows the third-party notices (views/notices.ts); 2026-11-10 · v0.16.2 the Switcher works again after a failed open; leaving Settings ends a hotkey recording and restores the hotkeys; 2026-11-09 · v0.16.0 the Demos section in Settings and the demo pages in the bundle (vite-demos.ts); 2026-11-03 · v0.9.9 Copyright 2026 NodeAgentc, Inc. and the licence in Settings, About; 2026-10-24 · by nodemode.ai in Settings, About; 2026-10-23 · Preferences' About line says Glass for the macOS 26 material; before it, checks only in the repository, releases through formcompiler, formsculpt fallback icon
 
 ---
 
@@ -299,6 +299,25 @@ The owner's approved rename table (2026-10-23) uses FormTray's own word for Appl
 - Android is skipped: a long press there selects text, and no browser menu exists.
 - The splash has no text field and no module, so its own script holds one line. The three demos open in app windows (`demos/<id>.html`, made from the committed demo builds by `vite-demos.ts`) and have text fields, so each demo's entry calls the shared module instead of the splash's line. The same builds are the browser demos, which behave the same.
 - An extension's frame is sandboxed without `allow-same-origin`, so the page cannot reach into it. The shell covers it with a script for every frame (src-tauri HASHOUT_LOG #browser-menu); in the browser preview, which has no shell, the frame keeps the browser's menu. The sandbox is not loosened for this.
+
+## Views inside a smaller panel 2026-12-25 {#switcher-fit}
+
+- refers-to: src/views/switcher.ts :: build (`--cells`); src/styles/app.css :: .sw-strip, .sw-cell .app-icon, .ap-row, .ap-grid
+- kind: fix
+- logged: v0.22.2 · 2026-12-25
+- The shell keeps a panel inside the screen (src-tauri HASHOUT_LOG #within-screen), so at a large interface size a view can have less room than it was drawn for. The Switcher shows all of its apps at once and has nothing to scroll, so its icons take the smaller of their usual size and their share of the width. `--cells` is the number of apps on the strip.
+- The Apps grid's columns are `minmax(0, 1fr)`: a plain `1fr` column is never narrower than its longest name, which pushed the last column out of a narrow panel.
+
+## Open at login, and what goes on the network 2026-12-25 {#login-switch}
+
+- refers-to: src/views/prefs.ts :: login
+- kind: fix
+- logged: v0.22.2 · 2026-12-25
+- `update` leaves a control that has the focus alone, so a switch the shell refused stayed on. After saving, the switch takes the answer from the snapshot.
+- refers-to: src/views/model.ts :: the Provider hint, refresh
+- kind: warning-context
+- logged: v0.22.2 · 2026-12-25
+- `refresh` runs when Settings is mounted, and Settings is built hidden at start, so the agent list, and with it the check whether Ollama answers when there is no Ollama program, runs once at every start of FormTray and not only when Settings opens. The documents say both. The refresh at mount cannot simply go: with `--prefs` and after a change of titlebar the window is shown before its page listens for `view:shown`.
 
 ## Android host 2026-12-15 {#android-host}
 

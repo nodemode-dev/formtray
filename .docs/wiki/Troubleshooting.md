@@ -5,7 +5,7 @@ Real failure modes from `CHANGELOG.md`, `README.md` and the HASHOUT logs, with t
 | Symptom | Cause and fix |
 |---|---|
 | A Form app does not show in FormTray | Only released family apps show: its release time must have passed or FormPortal's catalogue must list it. If it is released but installed somewhere unusual, add the folder under Settings, Where to Look, then File, Find Apps Again. `./formtray cli list` shows what was found and where. |
-| An app FormPortal installed will not open on Linux or Windows | FormTray starts a FormPortal-installed program only if it matches FormPortal's SHA-256 file list. If the file changed, is missing, or the list cannot be read, it refuses and says why: reinstall the app with FormPortal. |
+| An app FormPortal installed will not open on Linux or Windows | FormTray starts a FormPortal-installed program only if it matches FormPortal's SHA-256 file list. If the file changed, is missing, or the list cannot be read, it refuses and says why: reinstall the app with FormPortal. macOS does not make this check. |
 | The hotkeys do nothing on Linux | Global hotkeys work on X11 only. On Wayland bind `formtray --view apps` (or `switcher`, `stack`, `windows`, `widgets`) in the desktop's keyboard settings. |
 | A new hotkey is refused | It clashes with a chord the system keeps (for example the system app switcher or Spotlight) or with another FormTray action, or it does not parse. Pick another; the message names the clash. Give modifiers and one key, for example `Control+Alt+Super+KeyF`. |
 | Bringing an app forward on Windows only flashes its taskbar button | Windows' foreground lock refused the focus request. Click the button. |

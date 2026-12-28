@@ -7,16 +7,16 @@
 <p align="center">
   <b>Launcher; one dock icon for every Form app.</b><br>
   Switch, launch and arrange the whole family from five views on glass,<br>
-  with rebindable hotkeys and no network access. Rust core, on your own computer.
+  with rebindable hotkeys and no network access unless you ask a language model. Rust core, on your own computer.
 </p>
 
 <p align="center">
-  <img alt="version 0.22.1" src="https://img.shields.io/badge/version-0.22.1-eef0f4?style=flat-square">
+  <img alt="version 0.22.2" src="https://img.shields.io/badge/version-0.22.2-eef0f4?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-stable-B7410E?style=flat-square&logo=rust&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.22.1" src="https://img.shields.io/badge/status-Live%20--%20v0.22.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.22.2" src="https://img.shields.io/badge/status-Live%20--%20v0.22.2-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -134,7 +134,7 @@ FormTray for Android (Android 14 or newer, arm64) is the same window and the sam
 - **Release gated:** only Form family apps whose release wave has opened (or that FormPortal's catalogue shows as released) are listed, under their canonical names (FormVis, FormCut, FormWav, form.md, FormDeck, FormBench, FormAT, FormMCP, FormSkills, FormDAM and the rest). Icons are the owner's family icon pack, dark and light, following the theme.
 - **Themes and size:** the 26 Form family themes (FORM-DARK by default, six light ones, AMOLED Black in true black) with FormTray's pink accent, and an interface size from 50 to 200% (Settings, Ctrl or Cmd with + and -, or the menu bar menu). People who used FormTray before 0.20.0 keep their earlier look until they pick a theme.
 - **Linux:** the AppImage uses the system's Wayland libraries when present (`FORMTRAY_BUNDLED_WAYLAND=1` keeps its own) and adds itself to the applications menu on first start; Settings can remove the entry.
-- **Offline unless you ask:** FormTray reaches the network only when you list a language model provider's models or ask the assistant, and then only that provider's address. It reads, but never writes, FormPortal's data at `studio.formai.portal` (falling back to `dev.formai.portal`): `installed.json` and the catalogue.
+- **Offline unless you ask:** FormTray reaches the network only when you list a language model provider's models or ask the assistant, and then only that provider's address. The one exception: when it starts and when Settings opens, if there is no Ollama program, it checks whether Ollama answers at its address, which is this computer unless you changed it. It reads, but never writes, FormPortal's data at `studio.formai.portal` (falling back to `dev.formai.portal`): `installed.json` and the catalogue.
 - **Tested:** the Rust tests in `core/tests/` and `cli/tests/` (registry, settings, the family contract, FormPortal's files record and Linux launches).
 
 ## Download

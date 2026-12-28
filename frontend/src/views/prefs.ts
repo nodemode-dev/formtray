@@ -260,7 +260,11 @@ export function prefsView(): ViewModule {
       defaultView.addEventListener("change", save);
       login = el("input", "switch");
       login.type = "checkbox";
-      login.addEventListener("change", save);
+      login.addEventListener("change", () => {
+        void save().then(() => {
+          login.checked = ctx.snap.prefs.open_at_login;
+        });
+      });
       const menuEntry = el("input", "switch");
       menuEntry.type = "checkbox";
       const menuField = field("Add to the applications menu (AppImage)", menuEntry, "FormTray keeps an entry for this AppImage in your applications menu. Turning it off removes the entry.");
