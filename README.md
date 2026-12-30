@@ -137,6 +137,21 @@ FormTray for Android (Android 14 or newer, arm64) is the same window and the sam
 - **Offline unless you ask:** FormTray reaches the network only when you list a language model provider's models or ask the assistant, and then only that provider's address. The one exception: when it starts and when Settings opens, if there is no Ollama program, it checks whether Ollama answers at its address, which is this computer unless you changed it. It reads, but never writes, FormPortal's data at `studio.formai.portal` (falling back to `dev.formai.portal`): `installed.json` and the catalogue.
 - **Tested:** the Rust tests in `core/tests/` and `cli/tests/` (registry, settings, the family contract, FormPortal's files record and Linux launches).
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formtray/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formtray/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formtray/score.svg" alt="FormTray's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormTray compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formtray](https://formai.tools/benchmarks/formtray/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
